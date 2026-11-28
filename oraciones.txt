@@ -1,0 +1,41 @@
+Oraciones por emoción:
+
+Neutralidad
+1.	Hola, como estas
+2.	¿Quieres salir hoy?
+
+Calma
+1.	Todo está bien
+2.	Si alcanzamos
+
+Felicidad
+1.	X Somos chavos
+2.	Pues csm por la anécdota
+
+Tristeza
+1.	Me duele mucho recordar
+2.	No quería que las cosas terminaran así
+
+Enojo
+1.	Ahh que estrés
+2.	No me molestes
+
+Miedo
+1.	No sé qué fue
+2.	No me dejen atrás
+
+Sorpresa
+1.	¿Es para mí?
+2.	Que haces aquí
+
+Asco
+1.	Ya viste como viene vestido
+2.	Haste a un lado
+
+Con todas las emociones:
+1.	No sé, escoge tú
+2.	Está bien, como quieras
+3.	Da igual, entiendo
+4.	Ajá, ¿y luego?
+5.	Nada, todo bien
+6.	Haz lo que quieras
