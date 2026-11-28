@@ -10,7 +10,7 @@ from mlp import RUTA_CSV_OG, RUTA_CSV_MFCC, RUTA_CSV_LPC
 from modelos_clasicos import ejecutar_pipeline
 
 # Selecciona RUTA_CSV_OG, RUTA_CSV_MFCC o RUTA_CSV_LPC.
-RUTA_CSV = RUTA_CSV_LPC
+RUTA_CSV = RUTA_CSV_OG
 
 # definimos auqi los parametros
 def entrenar_modelo(x, y):
