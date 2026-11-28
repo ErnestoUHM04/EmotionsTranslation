@@ -98,7 +98,7 @@ def crear_modelo(numero_caracteristicas):
 
 def main():
     """Carga las características, entrena la CNN y evalúa los audios de prueba."""
-    ruta = RUTA_CSV_OG
+    ruta = RUTA_CSV_MFCC
     nombres_vectores = {
         RUTA_CSV_OG: "ALL",
         RUTA_CSV_MFCC: "MFCC",
