@@ -231,7 +231,7 @@ def evaluar_clasificacion(y_real, y_predicha, ruta_figura):
 
 
 def main():
-    ruta = RUTA_CSV_MFCC # esto se define para guardar luego el modelo entrenado
+    ruta = RUTA_CSV_LPC # esto se define para guardar luego el modelo entrenado
     nombre_modelo = "MLP"
     if ruta == RUTA_CSV_OG:
         vector_caracteristicas = "ALL"
