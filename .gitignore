@@ -1,0 +1,11 @@
+# Ignore the vscode
+.vscode/
+
+# Ignore Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore the Zip files
+*.zip
