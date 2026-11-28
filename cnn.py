@@ -7,6 +7,11 @@ from sklearn.preprocessing import StandardScaler
 
 from mlp import CLASES, cargar_datos
 
+import tensorflow as tf
+
+gpus = tf.config.list_physical_devices("GPU")
+for gpu in gpus:
+    tf.config.experimental.set_memory_growth(gpu, True)
 
 def crear_modelo(numero_caracteristicas):
     """Construye y compila una CNN 1D para los vectores de características de audio."""
@@ -131,6 +136,7 @@ def main():
         callbacks=[parada_temprana],
         verbose=1,
     )
+
     # cnn.fit(x_train, y_train, epochs=10, batch_size=32, validation_data=(x_val, y_val))
 
     # La prueba no participa en el ajuste de pesos ni en la parada temprana.

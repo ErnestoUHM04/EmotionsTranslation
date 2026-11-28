@@ -9,6 +9,12 @@ from keras.layers import Dense, Dropout, Input
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
+import tensorflow as tf
+
+gpus = tf.config.list_physical_devices("GPU")
+for gpu in gpus:
+    tf.config.experimental.set_memory_growth(gpu, True)
+
 # RUTA AL CSV GENERADO POR Caracteristicas.py.
 RUTA_CSV = "caracteristicas_ravdess.csv"
 # Nombre de la columna que contiene la clase correcta de cada audio.
