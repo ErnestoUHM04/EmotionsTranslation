@@ -6,8 +6,11 @@
 import numpy as np
 from sklearn.mixture import GaussianMixture
 
-from mlp import CLASES
+from mlp import CLASES, RUTA_CSV_OG, RUTA_CSV_MFCC, RUTA_CSV_LPC
 from modelos_clasicos import ejecutar_pipeline
+
+# Selecciona RUTA_CSV_OG, RUTA_CSV_MFCC o RUTA_CSV_LPC.
+RUTA_CSV = RUTA_CSV_LPC
 
 # función de entrenamiento para el modelo GMM
 def entrenar_modelo(x, y):
@@ -65,4 +68,4 @@ def predecir(modelo, x):
 
 
 if __name__ == "__main__":
-    ejecutar_pipeline("GMM", entrenar_modelo, predecir)
+    ejecutar_pipeline("GMM", entrenar_modelo, predecir, RUTA_CSV)

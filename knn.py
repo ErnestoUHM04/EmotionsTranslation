@@ -5,8 +5,12 @@
 # :)
 
 from sklearn.neighbors import KNeighborsClassifier
+from mlp import RUTA_CSV_OG, RUTA_CSV_MFCC, RUTA_CSV_LPC
 # la función de ejecutar pipeline se importa desde modelos_clasicos.py y se utiliza para entrenar y evaluar el modelo KNN
 from modelos_clasicos import ejecutar_pipeline
+
+# Selecciona RUTA_CSV_OG, RUTA_CSV_MFCC o RUTA_CSV_LPC.
+RUTA_CSV = RUTA_CSV_LPC
 
 # definimos auqi los parametros
 def entrenar_modelo(x, y):
@@ -33,4 +37,4 @@ def predecir(modelo, x):
 
 
 if __name__ == "__main__":
-    ejecutar_pipeline("KNN", entrenar_modelo, predecir)
+    ejecutar_pipeline("KNN", entrenar_modelo, predecir, RUTA_CSV)

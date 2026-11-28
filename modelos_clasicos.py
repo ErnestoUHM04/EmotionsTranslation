@@ -4,7 +4,6 @@
 # NOs srive para evitar duplicación de código y mantener consistencia en la carga de datos y evaluación.
 # también abre la posibilidad de integrar nuevos modelos clásicos sin modificar el pipeline principal.
 
-import argparse
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 import json
@@ -29,15 +28,12 @@ from mlp import (
 )
 
 
-def ejecutar_pipeline(nombre_modelo, entrenar_modelo, predecir):
-    # diccionario de rutas a archivos CSV de características
-    rutas = {"ALL": RUTA_CSV_OG, "MFCC": RUTA_CSV_MFCC, "LPC": RUTA_CSV_LPC}
-    # parser de argumentos para seleccionar el vector de características
-    parser = argparse.ArgumentParser(description=f"Entrena y evalúa {nombre_modelo}.")
-    # argumento para seleccionar el vector de características a usar
-    parser.add_argument("--vector", choices=rutas, default="LPC", help="Conjunto de características (predeterminado: LPC).")
-    # parsea el argumento y obtiene el vector de características seleccionado
-    vector = parser.parse_args().vector
+def ejecutar_pipeline(nombre_modelo, entrenar_modelo, predecir, ruta):
+    # La ruta elegida determina el nombre de la carpeta de resultados.
+    vectores = {RUTA_CSV_OG: "ALL", RUTA_CSV_MFCC: "MFCC", RUTA_CSV_LPC: "LPC"}
+    if ruta not in vectores:
+        raise ValueError(f"No se reconoce el archivo de características: {ruta}")
+    vector = vectores[ruta]
     # nombre del modelo con vector de características y fecha actual
     nombre = f"{nombre_modelo}_{vector}_{datetime.now().strftime('%Y%m%d')}"
     # crea la carpeta donde se guardarán los resultados del modelo
@@ -50,7 +46,7 @@ def ejecutar_pipeline(nombre_modelo, entrenar_modelo, predecir):
             SalidaDuplicada(sys.stderr, archivo)
         ):
             try:
-                _entrenar_y_evaluar(rutas[vector], carpeta, nombre, entrenar_modelo, predecir)
+                _entrenar_y_evaluar(ruta, carpeta, nombre, entrenar_modelo, predecir)
             except Exception:
                 traceback.print_exc(file=archivo)
                 raise
