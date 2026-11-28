@@ -1,0 +1,66 @@
+El archivo ZIP ya existe.
+Archivo: Audio_Speech_Actors_01-24.zip
+Archivo encontrado correctamente.
+Tamaño: 22.59 MB
+El archivo descargado no es un ZIP válido.
+Conservando Actor_16: 28 audios
+Conservando Actor_18: 28 audios
+Conservando Actor_20: 28 audios
+Conservando Actor_10: 28 audios
+Conservando Actor_04: 28 audios
+Conservando Actor_02: 28 audios
+Conservando Actor_12: 28 audios
+Conservando Actor_24: 28 audios
+Conservando Actor_22: 28 audios
+Conservando Actor_14: 28 audios
+Conservando Actor_06: 28 audios
+Conservando Actor_08: 28 audios
+
+FILTRADO FINALIZADO
+---------------------------------------------
+Actores femeninos conservados: 12
+Actores masculinos eliminados: 0
+Total de audios femeninos: 336
+
+FILTRADO DE EMOCIONES FINALIZADO
+---------------------------------------------
+Audios conservados: 336
+Audios eliminados: 0
+
+DISTRIBUCIÓN POR EMOCIÓN
+---------------------------------------------
+Emocion
+Enojo        96
+Tristeza     96
+Felicidad    96
+Neutral      48
+Name: count, dtype: int64
+
+DISTRIBUCIÓN DE EMOCIONES
+--------------------------------------------------
+Enojo: 96 (28.57%)
+Tristeza: 96 (28.57%)
+Felicidad: 96 (28.57%)
+Neutral: 48 (14.29%)
+ESTADÍSTICAS GENERALES DE DURACIÓN
+--------------------------------------------------
+count    336.000
+mean       3.749
+std        0.268
+min        3.237
+25%        3.570
+50%        3.704
+75%        3.871
+max        5.105
+Name: Duracion, dtype: float64
+
+DURACIÓN POR EMOCIÓN
+--------------------------------------------------
+            mean    std    min    max
+Emocion                              
+Enojo      3.928  0.284  3.237  5.105
+Felicidad  3.671  0.194  3.303  4.304
+Neutral    3.546  0.131  3.237  3.837
+Tristeza   3.748  0.260  3.303  4.671
+
+Resultados guardados en: /Users/ernestou/Desktop/ESCOM/7S/RV/PROYECTO3/output_base

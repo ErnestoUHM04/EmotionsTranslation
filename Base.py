@@ -1,11 +1,38 @@
 
 import urllib.request
 import zipfile
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 import shutil
+import sys
+import traceback
 import pandas as pd
 import matplotlib.pyplot as plt
 import librosa
+
+CARPETA_SALIDA = Path(__file__).resolve().parent / "output_base"
+
+
+class SalidaDuplicada:
+    def __init__(self, consola, archivo):
+        self.consola = consola
+        self.archivo = archivo
+
+    def write(self, texto):
+        self.consola.write(texto)
+        self.archivo.write(texto)
+        self.flush()
+
+    def flush(self):
+        self.consola.flush()
+        self.archivo.flush()
+
+
+def guardar_y_mostrar_figura(nombre):
+    plt.savefig(CARPETA_SALIDA / nombre, dpi=150, bbox_inches="tight")
+    plt.show()
+    plt.close()
+
 
 def descargar_ravdess():
 
@@ -230,7 +257,7 @@ def visualizar_distribucion_emociones(df_ravdess):
     plt.grid(axis="y", alpha=0.3)
     plt.tight_layout()
 
-    plt.show()
+    guardar_y_mostrar_figura("distribucion_emociones.png")
 
 
 def duracion_analisis(df_ravdess):
@@ -274,20 +301,20 @@ def duracion_analisis(df_ravdess):
     plt.legend()
     plt.grid(axis = "y", alpha = 0.3)
     plt.tight_layout()
-    plt.show()
+    guardar_y_mostrar_figura("histograma_duracion.png")
 
     plt.figure(figsize = (9, 4))
 
     plt.boxplot(
         df_ravdess["Duracion"],
-        vert = False)
+        orientation = "horizontal")
 
     plt.title("Diagrama de caja de duración")
     plt.xlabel("Duración (segundos)")
     plt.ylabel("Número de grabaciones")
     plt.grid(axis = "x", alpha = 0.3)
     plt.tight_layout()
-    plt.show()
+    guardar_y_mostrar_figura("caja_duracion.png")
 
 # Preparamos las duraciones de cada emoción para comparar sus cajas
     datos_duracion = []
@@ -306,7 +333,7 @@ def duracion_analisis(df_ravdess):
 
     plt.boxplot(
         datos_duracion,
-        labels = orden_emociones)
+        tick_labels = orden_emociones)
 
     plt.title("Distribución de duración por emoción")
     plt.xlabel("Emoción")
@@ -316,7 +343,7 @@ def duracion_analisis(df_ravdess):
     plt.grid(axis = "y", alpha = 0.3)
     plt.tight_layout()
 
-    plt.show()
+    guardar_y_mostrar_figura("caja_duracion_por_emocion.png")
 
 def main():
 
@@ -326,11 +353,21 @@ def main():
 
     # Agregar columna de duración
     df_ravdess["Duracion"] = df_ravdess["Ruta"].apply(
-        lambda ruta: librosa.get_duration(filename=ruta)
+        lambda ruta: librosa.get_duration(path=ruta)
     )
 
     visualizar_distribucion_emociones(df_ravdess)
     duracion_analisis(df_ravdess)
 
 if __name__ == "__main__":
-    main()
+    CARPETA_SALIDA.mkdir(parents=True, exist_ok=True)
+    with (CARPETA_SALIDA / "salida.txt").open("w", encoding="utf-8") as archivo:
+        with redirect_stdout(SalidaDuplicada(sys.stdout, archivo)), redirect_stderr(
+            SalidaDuplicada(sys.stderr, archivo)
+        ):
+            try:
+                main()
+                print(f"\nResultados guardados en: {CARPETA_SALIDA}")
+            except Exception:
+                traceback.print_exc(file=archivo)
+                raise
