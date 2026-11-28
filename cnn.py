@@ -1,17 +1,28 @@
 # USAMOS KERAS PARA CONSTRUIR REDES NEURONALES CONVOLUCIONALES (CNN)
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime
+from pathlib import Path
+import json
+import sys
+import traceback
+
+import joblib
+import numpy as np
 from keras.models import Sequential
 from keras.layers import Conv1D, MaxPooling1D, Flatten, Dense, Input
 from keras.callbacks import EarlyStopping
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-from mlp import CLASES, cargar_datos
-
-import tensorflow as tf
-
-gpus = tf.config.list_physical_devices("GPU")
-for gpu in gpus:
-    tf.config.experimental.set_memory_growth(gpu, True)
+from mlp import ( # reutilizamos constantes y funciones de mlp.py para mantener consistencia y evitar duplicación de código
+    CLASES,
+    RUTA_CSV_OG,
+    RUTA_CSV_MFCC,
+    RUTA_CSV_LPC,
+    SalidaDuplicada,
+    cargar_datos,
+    evaluar_clasificacion,
+    separar_por_actriz,
+)
 
 def crear_modelo(numero_caracteristicas):
     """Construye y compila una CNN 1D para los vectores de características de audio."""
@@ -87,28 +98,48 @@ def crear_modelo(numero_caracteristicas):
 
 def main():
     """Carga las características, entrena la CNN y evalúa los audios de prueba."""
-    # Se utiliza la misma carga y codificación de emociones que en la MLP.
-    x, y, columnas_caracteristicas = cargar_datos()
+    ruta = RUTA_CSV_OG
+    nombres_vectores = {
+        RUTA_CSV_OG: "ALL",
+        RUTA_CSV_MFCC: "MFCC",
+        RUTA_CSV_LPC: "LPC",
+    }
+    if ruta not in nombres_vectores:
+        raise ValueError(f"No se reconoce el archivo de características: {ruta}")
 
-    # Reserva el 20% para prueba y conserva aproximadamente la proporción de clases.
-    # random_state=42 hace reproducible esta división, no el entrenamiento completo.
-    x_entrenamiento, x_prueba, y_entrenamiento, y_prueba = train_test_split(
-        x,
-        y,
-        test_size=0.2,
-        random_state=42,
-        stratify=y,
-    )
+    nombre = f"CNN_{nombres_vectores[ruta]}_{datetime.now().strftime('%Y%m%d')}"
+    carpeta = Path("models") / nombre
+    carpeta.mkdir(parents=True, exist_ok=True)
 
-    # Ajusta la escala con entrenamiento y aplica la misma transformación a prueba.
+    with (carpeta / f"{nombre}_salida.txt").open("w", encoding="utf-8") as archivo:
+        with redirect_stdout(SalidaDuplicada(sys.stdout, archivo)), redirect_stderr(
+            SalidaDuplicada(sys.stderr, archivo)
+        ):
+            try:
+                entrenar_y_guardar(ruta, carpeta, nombre)
+            except Exception:
+                traceback.print_exc(file=archivo)
+                raise
+
+
+def entrenar_y_guardar(ruta, carpeta, nombre):
+    x, y, columnas_caracteristicas, actrices = cargar_datos(ruta, incluir_actores=True)
+    entrenamiento, validacion, prueba = separar_por_actriz(x, y, actrices)
+    x_entrenamiento, y_entrenamiento = x[entrenamiento], y[entrenamiento]
+    x_validacion, y_validacion = x[validacion], y[validacion]
+    x_prueba, y_prueba = x[prueba], y[prueba]
+
+    # Ajusta la escala solo con entrenamiento y la aplica a validación y prueba.
     escalador = StandardScaler()
     x_entrenamiento = escalador.fit_transform(x_entrenamiento)
+    x_validacion = escalador.transform(x_validacion)
     x_prueba = escalador.transform(x_prueba)
 
     # Conv1D espera (audios, características, canales), con un canal por vector.
     # Estas posiciones son características agregadas, no instantes de tiempo:
     # la CNN explora relaciones entre columnas vecinas en el orden del CSV.
     x_entrenamiento = x_entrenamiento[..., None]
+    x_validacion = x_validacion[..., None]
     x_prueba = x_prueba[..., None]
 
     cnn = crear_modelo(len(columnas_caracteristicas))
@@ -126,23 +157,39 @@ def main():
     )
 
     # epochs limita los recorridos; batch_size controla las muestras por actualización.
-    # validation_split reserva el 20% de entrenamiento para validar en cada época.
+    # Validación utiliza actrices distintas a las de entrenamiento y prueba.
     cnn.fit(
         x_entrenamiento,
         y_entrenamiento,
         epochs=50,
         batch_size=32,
-        validation_split=0.2,
+        validation_data=(x_validacion, y_validacion),
         callbacks=[parada_temprana],
         verbose=1,
     )
-
-    # cnn.fit(x_train, y_train, epochs=10, batch_size=32, validation_data=(x_val, y_val))
 
     # La prueba no participa en el ajuste de pesos ni en la parada temprana.
     perdida, exactitud = cnn.evaluate(x_prueba, y_prueba, verbose=0)
     print(f"\nPérdida en prueba: {perdida:.4f}")
     print(f"Exactitud en prueba: {exactitud:.4f}")
+
+    probabilidades = cnn.predict(x_prueba, verbose=0)
+    y_predicha = np.argmax(probabilidades, axis=1)
+    evaluar_clasificacion(
+        y_prueba, y_predicha, carpeta / f"{nombre}_matriz_confusion.png"
+    )
+
+    cnn.save(carpeta / f"{nombre}.keras")
+    cnn.save(carpeta / f"{nombre}.h5")
+    joblib.dump(escalador, carpeta / f"{nombre}_escalador.pkl")
+    with (carpeta / f"{nombre}_metadatos.json").open("w", encoding="utf-8") as archivo:
+        json.dump(
+            {"caracteristicas": columnas_caracteristicas, "clases": CLASES},
+            archivo,
+            ensure_ascii=False,
+            indent=2,
+        )
+    print(f"\nModelo y salida guardados en: {carpeta}")
 
 
 if __name__ == "__main__":
