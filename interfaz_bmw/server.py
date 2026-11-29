@@ -215,7 +215,7 @@ app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
 
 
 if __name__ == "__main__":
-    host = "127.0.0.1"
-    port = 8000
+    host = os.environ.get("HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", "8000"))
     print(f"Iniciando BMW Purple Emotion Studio en http://{host}:{port}")
     uvicorn.run(app, host=host, port=port, log_level="info")
