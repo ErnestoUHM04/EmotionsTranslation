@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMW M4 Morado · Emotion Audio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-emotion="idle">
+  <header class="top-bar">
+    <div class="top-spacer" aria-hidden="true"></div>
+
+    <div class="selector-bar" title="Modelo y vector activos">
+      <div class="seg-group" id="modelSelector">
+        <button class="seg active" data-model="CNN">CNN</button>
+        <button class="seg" data-model="MLP">MLP</button>
+        <button class="seg" data-model="KNN">KNN</button>
+        <button class="seg" data-model="GMM">GMM</button>
+      </div>
+      <span class="divider"></span>
+      <div class="seg-group" id="vectorSelector">
+        <button class="seg active" data-vector="ALL">ALL</button>
+        <button class="seg" data-vector="MFCC">MFCC</button>
+        <button class="seg" data-vector="LPC">LPC</button>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <button class="ghost-btn" id="btnOpenCorpus">RAVDESS</button>
+      <button class="ghost-btn" id="btnOpenModels">12 Modelos</button>
+    </div>
+  </header>
+
+  <main class="showroom" id="dropZone">
+    <div class="drop-overlay" id="dropOverlay">
+      <div class="drop-card">Suelta tu archivo <strong>.WAV</strong> aquí</div>
+    </div>
+
+    <div class="bmw-scene" id="bmwScene">
+      <div class="back-aura"></div>
+
+      <img
+        src="/bmw_purple.jpg"
+        alt="BMW M4 Morado Custom Audio"
+        class="bmw-photo"
+        draggable="false"
+      />
+
+      <aside class="hud-glass hud-emotion" id="hudEmotion">
+        <div class="hud-kicker">
+          <span>DIAGNÓSTICO DE VOZ</span>
+          <em id="hudModelBadge">CNN · ALL</em>
+        </div>
+        <div class="hud-main-emo">
+          <div class="emo-copy">
+            <div class="emo-title" id="emoTitle">En espera</div>
+            <div class="emo-sub" id="emoSubtitle">Toca el subwoofer central para hablar</div>
+          </div>
+          <div class="emo-big-pct" id="emoBigPct">--%</div>
+        </div>
+      </aside>
+
+      <aside class="hud-glass hud-probs" id="hudProbs">
+        <div class="hud-kicker">
+          <span>PORCENTAJE DE SENTIMIENTOS</span>
+          <span class="hint-click">Neón</span>
+        </div>
+        <div class="prob-list" id="probPills">
+          <div class="prob-row" data-emo="Neutral" title="Clic para previsualizar neón Neutral">
+            <span class="pdot neutral"></span>
+            <span class="pname">Neutral</span>
+            <div class="ptrack"><div class="pfill neutral-fill" style="width: 0%"></div></div>
+            <strong class="ppct">0%</strong>
+          </div>
+          <div class="prob-row" data-emo="Felicidad" title="Clic para previsualizar neón Felicidad">
+            <span class="pdot happy"></span>
+            <span class="pname">Felicidad</span>
+            <div class="ptrack"><div class="pfill happy-fill" style="width: 0%"></div></div>
+            <strong class="ppct">0%</strong>
+          </div>
+          <div class="prob-row" data-emo="Tristeza" title="Clic para previsualizar neón Tristeza">
+            <span class="pdot sad"></span>
+            <span class="pname">Tristeza</span>
+            <div class="ptrack"><div class="pfill sad-fill" style="width: 0%"></div></div>
+            <strong class="ppct">0%</strong>
+          </div>
+          <div class="prob-row" data-emo="Enojo" title="Clic para previsualizar neón Enojo">
+            <span class="pdot angry"></span>
+            <span class="pname">Enojo</span>
+            <div class="ptrack"><div class="pfill angry-fill" style="width: 0%"></div></div>
+            <strong class="ppct">0%</strong>
+          </div>
+        </div>
+      </aside>
+
+      <div class="underglow-system" aria-hidden="true">
+        <div class="neon-asphalt-wide"></div>
+        <div class="neon-asphalt-core"></div>
+        <div class="neon-diffuser-halo"></div>
+        <div class="neon-led-tube"></div>
+        <div class="neon-side left"></div>
+        <div class="neon-side right"></div>
+      </div>
+
+      <div class="trunk-led-bar left" aria-hidden="true"></div>
+      <div class="trunk-led-bar right" aria-hidden="true"></div>
+
+      <div class="easter-stage" id="easterStage" aria-hidden="true">
+        <img src="/easter_left.png?v=2" class="easter-prop left" alt="" draggable="false" />
+        <img src="/easter_right.png?v=2" class="easter-prop right" alt="" draggable="false" />
+      </div>
+
+      <div class="taillight-glow left" aria-hidden="true"></div>
+      <div class="taillight-glow right" aria-hidden="true"></div>
+      <canvas class="flame-canvas" id="flameCanvas" aria-hidden="true"></canvas>
+
+      <div class="trunk-monitor" id="trunkMonitor">
+        <canvas id="waveCanvas" width="220" height="64"></canvas>
+        <div class="monitor-overlay">
+          <span class="mon-emo" id="monEmotion">LISTO</span>
+          <span class="mon-conf" id="monConf"></span>
+        </div>
+      </div>
+
+      <button class="car-hotspot sub-left" id="btnUploadHotspot" aria-label="Subir archivo WAV">
+        <span class="pulse-ring"></span>
+        <span class="hotspot-tip">Subir .WAV</span>
+      </button>
+
+      <button class="car-hotspot sub-center" id="btnRecordHotspot" aria-label="Grabar voz con micrófono">
+        <span class="pulse-ring"></span>
+        <span class="mic-badge" id="micBadge">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+            <path d="M5 10a7 7 0 0 0 14 0"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+          </svg>
+        </span>
+        <span class="hotspot-tip" id="recordTip">Grabar voz</span>
+      </button>
+
+      <button class="car-hotspot sub-right" id="btnRandomRavdess" aria-label="Probar audio RAVDESS">
+        <span class="pulse-ring"></span>
+        <span class="hotspot-tip">Probar RAVDESS</span>
+      </button>
+
+      <button class="car-hotspot door-left" id="btnDoorLeft" aria-label="Ver comparación de los 4 modelos">
+        <span class="hotspot-tip">Voto de los 4 Modelos</span>
+      </button>
+
+      <button class="car-hotspot door-right" id="btnDoorRight" aria-label="Ver datos acústicos">
+        <span class="hotspot-tip">Acústica</span>
+      </button>
+
+      <button class="car-hotspot exhaust-zone" id="btnExhaust" aria-label="Escapes"></button>
+
+      <div class="floating-card left-card" id="leftCard" hidden>
+        <div class="fcard-head">
+          <span>4 Clasificadores (<em id="ensVecLabel">ALL</em>)</span>
+          <button class="fcard-close" data-hide="leftCard">✕</button>
+        </div>
+        <div id="ensembleContent" class="fcard-body muted-msg">
+          Analiza un audio para comparar CNN, MLP, KNN y GMM.
+        </div>
+      </div>
+
+      <div class="floating-card right-card" id="rightCard" hidden>
+        <div class="fcard-head">
+          <span>Acústica</span>
+          <button class="fcard-close" data-hide="rightCard">✕</button>
+        </div>
+        <div class="mini-metrics">
+          <div><small>F0</small><strong id="valF0">-- Hz</strong></div>
+          <div><small>RMS</small><strong id="valRms">--</strong></div>
+          <div><small>HNR</small><strong id="valHnr">-- dB</strong></div>
+          <div><small>Jitter</small><strong id="valJitter">--</strong></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <input type="file" id="audioFileInput" accept=".wav,audio/wav,audio/*" hidden />
+  <audio id="audioPlayer" crossorigin="anonymous"></audio>
+  <audio id="revPlayer" src="/rev_mperformance.mp3" preload="auto"></audio>
+
+  <div class="modal" id="modelsModal" hidden>
+    <div class="modal-box">
+      <div class="modal-top">
+        <h2>Resultados de los 12 Modelos Entrenados</h2>
+        <button class="close-x" data-close="modelsModal">✕</button>
+      </div>
+      <div class="modal-split">
+        <div class="table-scroll">
+          <table class="clean-table" id="modelsTable">
+            <thead>
+              <tr>
+                <th>Modelo</th>
+                <th>Vector</th>
+                <th>Exactitud</th>
+                <th>Macro F1</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="cm-panel">
+          <div class="cm-title" id="cmTitle">Matriz de Confusión</div>
+          <img id="cmImage" alt="Matriz de confusión" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="corpusModal" hidden>
+    <div class="modal-box">
+      <div class="modal-top">
+        <div class="modal-tabs">
+          <button class="mtab active" data-tab="tabSamples">Audios RAVDESS</button>
+          <button class="mtab" data-tab="tabPlots">Gráficas del Corpus</button>
+        </div>
+        <button class="close-x" data-close="corpusModal">✕</button>
+      </div>
+
+      <div class="tab-view active" id="tabSamples">
+        <div class="filter-row" id="ravdessFilter">
+          <button class="seg active" data-f="ALL">Todas</button>
+          <button class="seg" data-f="Neutral">Neutral</button>
+          <button class="seg" data-f="Felicidad">Felicidad</button>
+          <button class="seg" data-f="Tristeza">Tristeza</button>
+          <button class="seg" data-f="Enojo">Enojo</button>
+        </div>
+        <div class="samples-grid" id="samplesGrid"></div>
+      </div>
+
+      <div class="tab-view" id="tabPlots">
+        <div class="plots-grid" id="plotsGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

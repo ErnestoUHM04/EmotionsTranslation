@@ -1,0 +1,783 @@
+const state = {
+  modelType: "CNN",
+  vectorType: "ALL",
+  models: [],
+  samples: [],
+  phrases: [],
+  phraseIdx: 0,
+  isRecording: false,
+  isRevving: false,
+  audioCtx: null,
+  analyser: null,
+  dataArray: null,
+  mediaStream: null,
+  processor: null,
+  recordedBuffers: [],
+  recordSampleRate: 44100,
+  bass: 0,
+  pulse: 0,
+  prevEnergy: 0,
+  flameIntensity: 0,
+  flames: [],
+  sparks: [],
+};
+
+const EXHAUST_PIPES = [
+  { x: 0.4070, y: 0.8115, dirX: -0.22, bank: 0 },
+  { x: 0.4355, y: 0.8115, dirX: -0.08, bank: 0 },
+  { x: 0.5765, y: 0.8115, dirX: 0.08, bank: 1 },
+  { x: 0.6035, y: 0.8115, dirX: 0.22, bank: 1 },
+];
+
+const EMO_UI = {
+  Neutral: { code: "NEU", neonName: "Neón Cian Hielo" },
+  Felicidad: { code: "FEL", neonName: "Neón Verde Esmeralda" },
+  Tristeza: { code: "TRI", neonName: "Neón Azul Profundo" },
+  Enojo: { code: "ENO", neonName: "Neón Rojo Carmesí" },
+};
+
+const MIC_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>`;
+const STOP_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>`;
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+function syncFlameCanvasSize(fCanvas) {
+  const rect = fCanvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(rect.width * dpr));
+  const h = Math.max(1, Math.round(rect.height * dpr));
+  if (fCanvas.width !== w || fCanvas.height !== h) {
+    fCanvas.width = w;
+    fCanvas.height = h;
+  }
+}
+
+function spawnBackfireBurst(W, H, power, bankMask = -1) {
+  const baseRadius = W * 0.0105;
+  EXHAUST_PIPES.forEach((pipe, idx) => {
+    if (bankMask !== -1 && pipe.bank !== bankMask) return;
+    const px = pipe.x * W;
+    const py = pipe.y * H;
+
+    const count = Math.ceil(3 + power * 5);
+    for (let i = 0; i < count; i++) {
+      const spread = (Math.random() - 0.5) * 0.9;
+      const speed = (0.7 + Math.random() * 1.4) * (W * 0.0028) * (0.65 + power);
+      state.flames.push({
+        x: px + (Math.random() - 0.5) * baseRadius * 0.45,
+        y: py + (Math.random() - 0.5) * baseRadius * 0.35,
+        vx: (pipe.dirX + spread * 0.55) * speed,
+        vy: (0.65 + Math.random() * 0.65) * speed,
+        size: baseRadius * (0.72 + Math.random() * 0.78) * (0.8 + power * 0.45),
+        growth: baseRadius * (0.045 + Math.random() * 0.05),
+        life: 1.0,
+        decay: 0.055 + Math.random() * 0.045,
+        turbulence: (Math.random() - 0.5) * 1.8,
+        hotBlue: i === 0 && power > 0.45,
+        pipeIdx: idx,
+      });
+    }
+
+    if (power > 0.52) {
+      const sparkCount = Math.floor((power - 0.45) * 9);
+      for (let s = 0; s < sparkCount; s++) {
+        const ang = Math.PI * 0.5 + pipe.dirX * 0.6 + (Math.random() - 0.5) * 1.15;
+        const spd = (W * 0.0045) * (0.7 + Math.random() * 1.35) * power;
+        state.sparks.push({
+          x: px,
+          y: py,
+          px,
+          py,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd * 0.75,
+          gravity: H * 0.00028,
+          floorY: H * (0.895 + Math.random() * 0.04),
+          life: 1.0,
+          decay: 0.032 + Math.random() * 0.035,
+        });
+      }
+    }
+  });
+}
+
+function updateAndDrawFlames(fCanvas, fCtx, lowEnergy, crackleEnergy) {
+  syncFlameCanvasSize(fCanvas);
+  const W = fCanvas.width;
+  const H = fCanvas.height;
+  fCtx.clearRect(0, 0, W, H);
+
+  if (state.isRevving) {
+    const delta = Math.max(0, lowEnergy - state.prevEnergy);
+
+    const burstSignal = delta * 3.1 + crackleEnergy * 1.15 + Math.max(0, lowEnergy - 0.42) * 0.85;
+
+    if (burstSignal > 0.24) {
+      const power = Math.min(1.15, burstSignal);
+
+      const mask = power > 0.62 ? -1 : (Math.random() > 0.5 ? 0 : 1);
+      spawnBackfireBurst(W, H, power, mask);
+      state.flameIntensity = Math.max(state.flameIntensity, Math.min(1, power));
+    }
+  }
+  state.prevEnergy = lowEnergy;
+  state.flameIntensity *= 0.86;
+
+  if (!state.flames.length && !state.sparks.length && state.flameIntensity < 0.02) {
+    return;
+  }
+
+  fCtx.save();
+  fCtx.globalCompositeOperation = "lighter";
+
+  if (state.flameIntensity > 0.04) {
+    const flashAlpha = state.flameIntensity * 0.42;
+    [0.421, 0.590].forEach((cx) => {
+      const gx = cx * W;
+      const gy = 0.885 * H;
+      const rx = W * 0.11;
+      fCtx.save();
+      fCtx.translate(gx, gy);
+      fCtx.scale(1, 0.34);
+      const gFloor = fCtx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      gFloor.addColorStop(0, `rgba(255, 155, 50, ${flashAlpha.toFixed(3)})`);
+      gFloor.addColorStop(0.45, `rgba(255, 80, 15, ${(flashAlpha * 0.5).toFixed(3)})`);
+      gFloor.addColorStop(1, "rgba(255, 40, 0, 0)");
+      fCtx.fillStyle = gFloor;
+      fCtx.beginPath();
+      fCtx.arc(0, 0, rx, 0, Math.PI * 2);
+      fCtx.fill();
+      fCtx.restore();
+    });
+
+    const nozzleR = W * 0.0125;
+    EXHAUST_PIPES.forEach((p) => {
+      const nx = p.x * W;
+      const ny = p.y * H;
+      const ng = fCtx.createRadialGradient(nx, ny, 0, nx, ny, nozzleR);
+      ng.addColorStop(0, `rgba(220, 242, 255, ${(state.flameIntensity * 0.85).toFixed(3)})`);
+      ng.addColorStop(0.32, `rgba(96, 165, 250, ${(state.flameIntensity * 0.65).toFixed(3)})`);
+      ng.addColorStop(0.68, `rgba(251, 146, 60, ${(state.flameIntensity * 0.4).toFixed(3)})`);
+      ng.addColorStop(1, "rgba(239, 68, 68, 0)");
+      fCtx.fillStyle = ng;
+      fCtx.beginPath();
+      fCtx.arc(nx, ny, nozzleR, 0, Math.PI * 2);
+      fCtx.fill();
+    });
+  }
+
+  for (let i = state.flames.length - 1; i >= 0; i--) {
+    const f = state.flames[i];
+    f.x += f.vx + Math.sin(f.life * 14 + f.turbulence) * (W * 0.0007);
+    f.y += f.vy;
+    f.vx *= 0.94;
+    f.vy *= 0.93;
+    f.size += f.growth;
+    f.life -= f.decay;
+
+    if (f.life <= 0) {
+      state.flames.splice(i, 1);
+      continue;
+    }
+
+    const alpha = Math.pow(f.life, 1.35);
+    const r = f.size;
+    const grad = fCtx.createRadialGradient(f.x, f.y - r * 0.12, r * 0.04, f.x, f.y, r);
+
+    if (f.hotBlue && f.life > 0.55) {
+
+      grad.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`);
+      grad.addColorStop(0.26, `rgba(96, 185, 255, ${(alpha * 0.82).toFixed(3)})`);
+      grad.addColorStop(0.6, `rgba(255, 145, 35, ${(alpha * 0.45).toFixed(3)})`);
+      grad.addColorStop(1, "rgba(220, 38, 38, 0)");
+    } else {
+
+      grad.addColorStop(0, `rgba(255, 252, 220, ${(alpha * 0.92).toFixed(3)})`);
+      grad.addColorStop(0.24, `rgba(253, 210, 65, ${(alpha * 0.80).toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(249, 115, 22, ${(alpha * 0.55).toFixed(3)})`);
+      grad.addColorStop(0.82, `rgba(220, 38, 38, ${(alpha * 0.24).toFixed(3)})`);
+      grad.addColorStop(1, "rgba(127, 29, 29, 0)");
+    }
+
+    fCtx.save();
+    fCtx.translate(f.x, f.y);
+
+    const angle = Math.atan2(f.vy, f.vx) - Math.PI * 0.5;
+    fCtx.rotate(angle * 0.35);
+    fCtx.scale(0.86, 1.28);
+    fCtx.fillStyle = grad;
+    fCtx.beginPath();
+    fCtx.arc(0, 0, r, 0, Math.PI * 2);
+    fCtx.fill();
+    fCtx.restore();
+  }
+
+  fCtx.lineCap = "round";
+  for (let i = state.sparks.length - 1; i >= 0; i--) {
+    const s = state.sparks[i];
+    s.px = s.x;
+    s.py = s.y;
+    s.x += s.vx;
+    s.y += s.vy;
+    s.vy += s.gravity;
+    if (s.y >= s.floorY && s.vy > 0) {
+      s.y = s.floorY;
+      s.vy *= -0.42;
+      s.vx *= 0.78;
+    }
+    s.life -= s.decay;
+    if (s.life <= 0) {
+      state.sparks.splice(i, 1);
+      continue;
+    }
+    fCtx.strokeStyle = `rgba(255, ${Math.round(170 + s.life * 80)}, ${Math.round(60 + s.life * 140)}, ${s.life.toFixed(3)})`;
+    fCtx.lineWidth = Math.max(1, W * 0.0014 * s.life);
+    fCtx.beginPath();
+    fCtx.moveTo(s.px, s.py);
+    fCtx.lineTo(s.x, s.y);
+    fCtx.stroke();
+  }
+
+  fCtx.restore();
+}
+
+function startRenderLoop() {
+  const canvas = $("#waveCanvas");
+  const ctx = canvas.getContext("2d");
+  const fCanvas = $("#flameCanvas");
+  const fCtx = fCanvas.getContext("2d");
+  const bars = 18;
+  let t = 0;
+
+  function tick() {
+    t += 0.065;
+    let energy = 0;
+    let crackle = 0;
+    const vals = new Array(bars).fill(0);
+
+    if (state.analyser && state.dataArray) {
+      state.analyser.getByteFrequencyData(state.dataArray);
+      const step = Math.max(1, Math.floor(state.dataArray.length / bars));
+      let lowSum = 0;
+      let highSum = 0;
+      for (let i = 0; i < bars; i++) {
+        const v = state.dataArray[i * step] / 255;
+        vals[i] = v;
+        if (i < 6) lowSum += v;
+        if (i >= 8 && i < 16) highSum += v;
+      }
+      energy = lowSum / 6;
+      crackle = highSum / 8;
+    } else {
+      for (let i = 0; i < bars; i++) {
+        const idleWave = 0.16 + 0.1 * Math.sin(t + i * 0.5);
+        vals[i] = Math.min(1, idleWave + state.pulse * (0.5 + 0.5 * Math.cos(i * 0.55)));
+      }
+      energy = state.pulse;
+    }
+
+    state.pulse *= 0.92;
+    state.bass = state.bass * 0.76 + energy * 0.24;
+    document.documentElement.style.setProperty("--bass", state.bass.toFixed(3));
+
+    updateAndDrawFlames(fCanvas, fCtx, energy, crackle);
+
+    const scene = $("#bmwScene");
+    if (state.isRevving && state.bass > 0.34) {
+      const amp = (state.bass - 0.3) * 4.5;
+      const dx = (Math.random() - 0.5) * amp;
+      const dy = (Math.random() - 0.5) * amp;
+      scene.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+    } else if (scene.style.transform) {
+      scene.style.transform = "";
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const hex = getComputedStyle(document.body).getPropertyValue("--neon-hex").trim() || "#a855f7";
+    const w = canvas.width / bars;
+
+    for (let i = 0; i < bars; i++) {
+      const h = Math.max(3, vals[i] * (canvas.height - 6));
+      const x = i * w + 2;
+      const y = canvas.height - h;
+      ctx.fillStyle = hex;
+      ctx.globalAlpha = 0.88;
+      ctx.fillRect(x, y, Math.max(2, w - 4), h);
+    }
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+async function initData() {
+  try {
+    const [mRes, rRes, cRes] = await Promise.all([
+      fetch("/api/models").then((r) => r.json()),
+      fetch("/api/ravdess/samples").then((r) => r.json()),
+      fetch("/api/corpus/assets").then((r) => r.json()),
+    ]);
+
+    state.models = mRes.models || [];
+    state.samples = rRes.samples || [];
+
+    renderModelsModal();
+    renderSamples("ALL");
+    renderPlots(cRes.assets || []);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function setEmotionNeon(emotion) {
+  document.body.dataset.emotion = emotion;
+  state.pulse = emotion === "Enojo" ? 1.0 : 0.75;
+}
+
+function renderPrediction(data) {
+  const p = data.primary;
+  const emo = p.predicted_emotion;
+  const info = EMO_UI[emo] || { code: "VOZ", neonName: "Neón Activo" };
+  const confPct = Math.round(p.confidence * 100);
+
+  setEmotionNeon(emo);
+
+  $("#monEmotion").textContent = emo.toUpperCase();
+  $("#monConf").textContent = `${confPct}%`;
+
+  $("#emoTitle").textContent = emo;
+  $("#emoBigPct").textContent = `${confPct}%`;
+  $("#hudModelBadge").textContent = `${p.model_type} · ${p.vector_type}`;
+
+  if (data.real_emotion) {
+    const hit = data.real_emotion === emo ? "Coincide con RAVDESS" : `Real en RAVDESS: ${data.real_emotion}`;
+    $("#emoSubtitle").textContent = `${info.neonName} · ${hit}`;
+  } else {
+    $("#emoSubtitle").textContent = `${info.neonName} · ${data.source} (${data.audio.duration_sec}s)`;
+  }
+
+  $$("#probPills .prob-row").forEach((el) => {
+    const cls = el.dataset.emo;
+    const val = Math.round((p.probabilities[cls] || 0) * 100);
+    el.querySelector(".ppct").textContent = `${val}%`;
+    const fill = el.querySelector(".pfill");
+    if (fill) fill.style.width = `${val}%`;
+    el.classList.toggle("winner", cls === emo);
+  });
+
+  $("#ensVecLabel").textContent = state.vectorType;
+  if (data.ensemble?.models) {
+    $("#ensembleContent").innerHTML = data.ensemble.models
+      .map(
+        (m) => `
+        <div class="ens-row">
+          <b>${m.model_type}</b>
+          <span>${m.predicted_emotion}</span>
+          <span>${Math.round(m.confidence * 100)}%</span>
+        </div>`
+      )
+      .join("");
+  }
+
+  if (data.features) {
+    $("#valF0").textContent = `${data.features.f0_promedio} Hz`;
+    $("#valRms").textContent = data.features.rms_promedio;
+    $("#valHnr").textContent = `${data.features.hnr} dB`;
+    $("#valJitter").textContent = data.features.jitter;
+  }
+}
+
+function encodeWav(samples, sampleRate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF");
+  v.setUint32(4, 36 + samples.length * 2, true);
+  str(8, "WAVE");
+  str(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  str(36, "data");
+  v.setUint32(40, samples.length * 2, true);
+  let off = 44;
+  for (let i = 0; i < samples.length; i++, off += 2) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([v], { type: "audio/wav" });
+}
+
+async function toggleMic() {
+  const btn = $("#btnRecordHotspot");
+  if (!state.isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+
+      state.recordedBuffers = [];
+      state.recordSampleRate = ctx.sampleRate;
+      proc.onaudioprocess = (e) => {
+        if (state.isRecording) {
+          state.recordedBuffers.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+        }
+      };
+
+      src.connect(analyser);
+      analyser.connect(proc);
+      proc.connect(ctx.destination);
+
+      state.audioCtx = ctx;
+      state.analyser = analyser;
+      state.dataArray = new Uint8Array(analyser.frequencyBinCount);
+      state.mediaStream = stream;
+      state.processor = proc;
+      state.isRecording = true;
+
+      btn.classList.add("recording");
+      $("#micBadge").innerHTML = STOP_SVG;
+      $("#recordTip").textContent = "Detener y analizar";
+      $("#monEmotion").textContent = "GRABANDO";
+      toast("Grabando... toca de nuevo el subwoofer para clasificar");
+    } catch {
+      toast("Permite el acceso al micrófono en tu navegador.");
+    }
+  } else {
+    state.isRecording = false;
+    btn.classList.remove("recording");
+    $("#micBadge").innerHTML = MIC_SVG;
+    $("#recordTip").textContent = "Grabar voz";
+
+    if (state.processor) state.processor.disconnect();
+    if (state.mediaStream) state.mediaStream.getTracks().forEach((t) => t.stop());
+    if (state.audioCtx) state.audioCtx.close();
+    state.analyser = null;
+    state.dataArray = null;
+
+    const len = state.recordedBuffers.reduce((a, b) => a + b.length, 0);
+    if (len < 4000) {
+      toast("Grabación demasiado corta.");
+      return;
+    }
+    const merged = new Float32Array(len);
+    let off = 0;
+    for (const c of state.recordedBuffers) {
+      merged.set(c, off);
+      off += c.length;
+    }
+    await classifyFile(encodeWav(merged, state.recordSampleRate), "voz_en_vivo.wav");
+  }
+}
+
+async function classifyFile(blob, name) {
+  $("#monEmotion").textContent = "ANALIZANDO";
+  $("#emoTitle").textContent = "Analizando...";
+  const fd = new FormData();
+  fd.append("file", blob, name);
+  fd.append("model_type", state.modelType);
+  fd.append("vector_type", state.vectorType);
+  fd.append("compare_all", "true");
+
+  try {
+    const r = await fetch("/api/predict", { method: "POST", body: fd });
+    if (!r.ok) throw new Error("No se pudo analizar el audio");
+    renderPrediction(await r.json());
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function playAndClassifyRavdess(sampleId) {
+  $("#corpusModal").hidden = true;
+  $("#monEmotion").textContent = "RAVDESS...";
+  $("#emoTitle").textContent = "Analizando...";
+
+  const player = $("#audioPlayer");
+  player.src = `/api/ravdess/audio/${sampleId}`;
+
+  if (!state.playerConnected) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const pCtx = new Ctx();
+      const pSrc = pCtx.createMediaElementSource(player);
+      const pAn = pCtx.createAnalyser();
+      pAn.fftSize = 128;
+      pSrc.connect(pAn);
+      pAn.connect(pCtx.destination);
+      player.addEventListener("play", () => {
+        pCtx.resume();
+        state.analyser = pAn;
+        state.dataArray = new Uint8Array(pAn.frequencyBinCount);
+      });
+      player.addEventListener("ended", () => {
+        if (!state.isRecording) state.analyser = null;
+      });
+      state.playerConnected = true;
+    } catch {}
+  }
+  player.play().catch(() => {});
+  state.pulse = 0.85;
+
+  const fd = new FormData();
+  fd.append("sample_id", sampleId);
+  fd.append("model_type", state.modelType);
+  fd.append("vector_type", state.vectorType);
+  fd.append("compare_all", "true");
+
+  try {
+    const r = await fetch("/api/predict-ravdess", { method: "POST", body: fd });
+    if (!r.ok) throw new Error("Error clasificando muestra RAVDESS");
+    renderPrediction(await r.json());
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+function renderModelsModal() {
+  const tbody = $("#modelsTable tbody");
+  const sorted = [...state.models].sort(
+    (a, b) => (b.metrics?.test_accuracy || 0) - (a.metrics?.test_accuracy || 0)
+  );
+
+  tbody.innerHTML = sorted
+    .map((m, i) => {
+      const acc = m.metrics?.test_accuracy != null ? `${(m.metrics.test_accuracy * 100).toFixed(2)}%` : "--";
+      const f1 = m.metrics?.macro_f1 != null ? `${(m.metrics.macro_f1 * 100).toFixed(2)}%` : "--";
+      return `
+        <tr data-i="${i}" class="${i === 0 ? "selected" : ""}">
+          <td><strong>${m.model_type}</strong></td>
+          <td>${m.vector_type}</td>
+          <td>${acc}</td>
+          <td>${f1}</td>
+        </tr>`;
+    })
+    .join("");
+
+  const showRow = (m) => {
+    const acc = m.metrics?.test_accuracy != null ? `${(m.metrics.test_accuracy * 100).toFixed(2)}%` : "--";
+    $("#cmTitle").textContent = `${m.id} · Exactitud ${acc}`;
+    $("#cmImage").src = `${m.confusion_matrix_url}?t=${Date.now()}`;
+  };
+
+  tbody.querySelectorAll("tr").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      tbody.querySelectorAll("tr").forEach((r) => r.classList.remove("selected"));
+      tr.classList.add("selected");
+      showRow(sorted[Number(tr.dataset.i)]);
+    });
+  });
+  if (sorted[0]) showRow(sorted[0]);
+}
+
+function renderSamples(filter) {
+  const list = filter === "ALL" ? state.samples : state.samples.filter((s) => s.emotion === filter);
+  const grid = $("#samplesGrid");
+  grid.innerHTML = list
+    .map(
+      (s) => `
+      <div class="scard">
+        <strong>${s.emotion}</strong>
+        <small>${s.actor} · Intensidad ${s.intensity}</small>
+        <button data-sid="${s.id}">Escuchar en el BMW</button>
+      </div>`
+    )
+    .join("");
+
+  grid.querySelectorAll("button[data-sid]").forEach((b) => {
+    b.addEventListener("click", () => playAndClassifyRavdess(b.dataset.sid));
+  });
+}
+
+function renderPlots(assets) {
+  $("#plotsGrid").innerHTML = assets
+    .map(
+      (a) => `
+      <div class="pcard">
+        <p>${a.name.replace(".png", "").replaceAll("_", " ").toUpperCase()}</p>
+        <img src="${a.url}" alt="${a.name}" loading="lazy" />
+      </div>`
+    )
+    .join("");
+}
+
+function ensureRevAudioGraph(revAudio) {
+  if (state.revGraphReady) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const rCtx = new Ctx();
+    const rSrc = rCtx.createMediaElementSource(revAudio);
+    const rAn = rCtx.createAnalyser();
+    rAn.fftSize = 128;
+    rSrc.connect(rAn);
+    rAn.connect(rCtx.destination);
+
+    state.revCtx = rCtx;
+    state.revAnalyser = rAn;
+    state.revGraphReady = true;
+
+    revAudio.addEventListener("timeupdate", () => {
+      if (revAudio.currentTime >= 11.35 && !revAudio.paused) stopRevSound();
+    });
+    revAudio.addEventListener("ended", stopRevSound);
+  } catch {}
+}
+
+function stopRevSound() {
+  const revAudio = $("#revPlayer");
+  revAudio.pause();
+  state.isRevving = false;
+  $("#easterStage")?.classList.remove("active");
+  if (!state.isRecording) state.analyser = null;
+}
+
+function revCar(toggleIfPlaying = false) {
+  const revAudio = $("#revPlayer");
+  if (!revAudio) return;
+
+  if (toggleIfPlaying && state.isRevving && !revAudio.paused) {
+    stopRevSound();
+    return;
+  }
+
+  ensureRevAudioGraph(revAudio);
+  if (state.revCtx && state.revCtx.state === "suspended") state.revCtx.resume();
+  if (state.revAnalyser && !state.isRecording) {
+    state.analyser = state.revAnalyser;
+    state.dataArray = new Uint8Array(state.revAnalyser.frequencyBinCount);
+  }
+
+  revAudio.currentTime = 2.0;
+  state.isRevving = true;
+  $("#easterStage")?.classList.add("active");
+
+  const fCanvas = $("#flameCanvas");
+  if (fCanvas) {
+    syncFlameCanvasSize(fCanvas);
+    spawnBackfireBurst(fCanvas.width, fCanvas.height, 0.85, -1);
+    state.flameIntensity = 0.85;
+  }
+
+  revAudio.play().catch(() => {
+    const scene = $("#bmwScene");
+    scene.classList.remove("revving");
+    void scene.offsetWidth;
+    scene.classList.add("revving");
+    state.pulse = 1.0;
+    state.isRevving = false;
+  });
+}
+
+function bindEvents() {
+  $$("#modelSelector .seg").forEach((b) => {
+    b.addEventListener("click", () => {
+      $$("#modelSelector .seg").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.modelType = b.dataset.model;
+      $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType}`;
+    });
+  });
+
+  $$("#vectorSelector .seg").forEach((b) => {
+    b.addEventListener("click", () => {
+      $$("#vectorSelector .seg").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.vectorType = b.dataset.vector;
+      $("#ensVecLabel").textContent = state.vectorType;
+      $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType}`;
+    });
+  });
+
+  $("#btnRecordHotspot").addEventListener("click", toggleMic);
+  $("#btnUploadHotspot").addEventListener("click", () => $("#audioFileInput").click());
+  $("#btnRandomRavdess").addEventListener("click", () => {
+    if (!state.samples.length) return;
+    const pick = state.samples[Math.floor(Math.random() * state.samples.length)];
+    playAndClassifyRavdess(pick.id);
+  });
+
+  $("#btnDoorLeft").addEventListener("click", () => { $("#leftCard").hidden = !$("#leftCard").hidden; });
+  $("#btnDoorRight").addEventListener("click", () => { $("#rightCard").hidden = !$("#rightCard").hidden; });
+
+  $("#btnExhaust").addEventListener("click", () => {
+    revCar(true);
+  });
+
+  $$("[data-hide]").forEach((b) => {
+    b.addEventListener("click", () => { $(`#${b.dataset.hide}`).hidden = true; });
+  });
+
+  $$("#probPills .prob-row").forEach((row) => {
+    row.addEventListener("click", () => {
+      const emo = row.dataset.emo;
+      setEmotionNeon(emo);
+      toast(`Vista previa: ${EMO_UI[emo].neonName} (${emo})`);
+    });
+  });
+
+  $("#audioFileInput").addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (f) classifyFile(f, f.name);
+    e.target.value = "";
+  });
+
+  const dz = $("#dropZone");
+  ["dragenter", "dragover"].forEach((ev) =>
+    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag-over"); })
+  );
+  ["dragleave", "drop"].forEach((ev) =>
+    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag-over"); })
+  );
+  dz.addEventListener("drop", (e) => {
+    const f = e.dataTransfer?.files?.[0];
+    if (f) classifyFile(f, f.name);
+  });
+
+  $("#btnOpenModels").addEventListener("click", () => { $("#modelsModal").hidden = false; });
+  $("#btnOpenCorpus").addEventListener("click", () => { $("#corpusModal").hidden = false; });
+  $$("[data-close]").forEach((b) => {
+    b.addEventListener("click", () => { $(`#${b.dataset.close}`).hidden = true; });
+  });
+  $$(".modal").forEach((m) => {
+    m.addEventListener("click", (e) => { if (e.target === m) m.hidden = true; });
+  });
+
+  $$(".mtab").forEach((b) => {
+    b.addEventListener("click", () => {
+      $$(".mtab").forEach((x) => x.classList.remove("active"));
+      $$(".tab-view").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      $(`#${b.dataset.tab}`).classList.add("active");
+    });
+  });
+
+  $$("#ravdessFilter .seg").forEach((b) => {
+    b.addEventListener("click", () => {
+      $$("#ravdessFilter .seg").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      renderSamples(b.dataset.f);
+    });
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  bindEvents();
+  startRenderLoop();
+  initData();
+});

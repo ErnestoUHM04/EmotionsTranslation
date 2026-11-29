@@ -15,13 +15,13 @@ RUTA_CSV = RUTA_CSV_LPC
 # definimos auqi los parametros
 def entrenar_modelo(x, y):
     """Ajusta KNN con cinco vecinos y distancia euclidiana."""
-    K = 5 # número de vecinos a considerar en el clasificador KNN <------- CAMBIAR ESTE VALOR PARA PROBAR DIFERENTES CONFIGURACIONES
+    K = 7 # número de vecinos a considerar en el clasificador KNN <------- CAMBIAR ESTE VALOR PARA PROBAR DIFERENTES CONFIGURACIONES
     # crea el clasificador KNN con los parámetros especificados
     modelo = KNeighborsClassifier(
         n_neighbors=K, # se define el parametro de vecinos a considerar
         algorithm="auto", # se selecciona automáticamente el algoritmo más adecuado
         leaf_size=30, # tamaño de la hoja para el árbol de búsqueda
-        weights="uniform", # todos los vecinos tienen el mismo peso
+        weights="distance", # todos los vecinos tienen el mismo peso
         metric="euclidean") # se utiliza la distancia euclidiana
     # ajusta el modelo KNN a los datos de entrenamiento
     modelo.fit(x, y)

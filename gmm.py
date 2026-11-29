@@ -30,11 +30,11 @@ def entrenar_modelo(x, y):
         # crea el modelo GMM con dos componentes y covarianza diagonal
         modelo = GaussianMixture(
             n_components=2, # número de componentes gaussianas en el GMM
-            covariance_type="diag", # tipo de covarianza diagonal
+            covariance_type="tied", # tipo de covarianza diagonal
             tol=1e-3, # tolerancia para la convergencia del algoritmo EM
-            reg_covar=1e-6, # regularización para la covarianza
-            max_iter=100, # número máximo de iteraciones para el algoritmo EM
-            n_init=1, # número de inicializaciones del algoritmo EM
+            reg_covar=1e-1, # regularización para la covarianza
+            max_iter=200, # número máximo de iteraciones para el algoritmo EM
+            n_init=3, # número de inicializaciones del algoritmo EM
             init_params="kmeans", # método de inicialización de los parámetros del GMM
             random_state=42,
             verbose=0, # nivel de verbosidad del algoritmo EM
