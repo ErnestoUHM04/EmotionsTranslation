@@ -9,3 +9,18 @@ __pycache__/
 
 # Ignore the Zip files
 *.zip
+
+# Ignore the log files
+*.log
+
+# Ignore the temporary files
+*.tmp
+
+# Ignore the backup files
+*.bak
+
+# Ignore the cache files
+*.cache
+
+# Ignore the test audio files
+audios_prueba/
