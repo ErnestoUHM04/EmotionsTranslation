@@ -22,5 +22,16 @@ __pycache__/
 # Ignore the cache files
 *.cache
 
-# Ignore the test audio files
+# Ignore the test audiofiles
 audios_prueba/
+
+# Ignore the audio files not in WAV
+*.mp3
+*.flac
+*.aac
+*.ogg
+*.m4a
+*.wma
+*.aiff
+*.alac
+*.opus
