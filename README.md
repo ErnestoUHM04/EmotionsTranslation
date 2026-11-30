@@ -1,5 +1,15 @@
 # Clasificación de emociones en voz
 
+Proyecto integral de clasificación de emociones en voces femeninas mediante aprendizaje automático y aprendizaje profundo. El repositorio cubre la adquisición y preparación del corpus, extracción de características acústicas, entrenamiento, evaluación y despliegue de modelos para reconocer emociones en audio.
+
+## Prueba en línea
+
+El resultado del proyecto puede probarse desde la plataforma web:
+
+**https://traductorparaviejas.xyz/**
+
+La aplicación permite probar el flujo de clasificación con audio desde una interfaz web, sin necesidad de ejecutar localmente los scripts de entrenamiento.
+
 ## Instalación
 
 Desde la raíz del proyecto, con un entorno de Python 3.11 activado:
@@ -14,7 +24,9 @@ Las versiones de [requirements.txt](requirements.txt) corresponden al entorno de
 
 ## Descripción
 
-El proyecto extrae características acústicas del corpus [RAVDESS](https://zenodo.org/records/1188976) y compara cuatro clasificadores para reconocer **Neutral**, **Felicidad**, **Tristeza** y **Enojo** en grabaciones de actrices.
+El proyecto desarrolla un pipeline completo para reconocimiento de emociones en voz femenina: preparación del corpus, extracción de características acústicas, entrenamiento, validación, prueba y despliegue de modelos. Utiliza el corpus [RAVDESS](https://zenodo.org/records/1188976) y grabaciones propias anonimizadas para comparar modelos de **Machine Learning** y **Deep Learning** capaces de reconocer **Neutral**, **Felicidad**, **Tristeza** y **Enojo**.
+
+Los clasificadores implementados son MLP, CNN, KNN y GMM. Los audios propios no publicados conservan nombres privados; en el conjunto normalizado se emplean identificadores como `ACTRIZ01`, `ACTRIZ02`, etc., acompañados de metadatos técnicos sin nombres personales.
 
 Ejecuta los comandos de este README desde la raíz del proyecto: las rutas de entrada y salida de los scripts son relativas al directorio de trabajo.
 
@@ -128,4 +140,8 @@ El aviso de Keras al guardar `.h5` indica que es un formato heredado; también s
 
 ## Datos y Git
 
-El archivo `.gitignore` excluye ZIP, cachés de Python y la configuración de VS Code; no excluye automáticamente los CSV, audios, modelos ni resultados generados. Revisa lo que vas a subir y las condiciones de uso del corpus antes de incluir datos o artefactos en GitHub.
+El archivo `.gitignore` excluye los ZIP, cachés de Python, la configuración de VS Code y las carpetas de audios originales y normalizados. Los CSV, modelos y resultados generados no se excluyen automáticamente.
+
+Las carpetas privadas `audios_prueba/` y `audios_wav_16k_mono/` contienen material de voz que puede seguir siendo identificable aun después de anonimizar sus nombres. No deben publicarse sin consentimiento explícito de las participantes. En particular, no publiques la tabla interna que relaciona nombres con identificadores `ACTRIZ##`.
+
+Antes de subir cualquier dato o artefacto, revisa también las condiciones de uso del corpus RAVDESS.
