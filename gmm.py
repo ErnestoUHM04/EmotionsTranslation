@@ -10,11 +10,39 @@ from mlp import CLASES, RUTA_CSV_OG, RUTA_CSV_MFCC, RUTA_CSV_LPC
 from modelos_clasicos import ejecutar_pipeline
 
 # Selecciona RUTA_CSV_OG, RUTA_CSV_MFCC o RUTA_CSV_LPC.
-RUTA_CSV = RUTA_CSV_LPC
+RUTA_CSV = RUTA_CSV_OG
+
+# Elegidas por macro-F1 de validación entre 1-4 componentes, covarianzas
+# diag/tied, regularizaciones 1e-4 a 1e-1 e inicializaciones kmeans/random.
+CONFIGURACIONES_GMM = {
+    RUTA_CSV_MFCC: {
+        "n_components": 3,
+        "covariance_type": "diag",
+        "reg_covar": 1e-2,
+        "init_params": "kmeans",
+    },
+    RUTA_CSV_LPC: {
+        "n_components": 3,
+        "covariance_type": "tied",
+        "reg_covar": 1e-1,
+        "init_params": "kmeans",
+    },
+    RUTA_CSV_OG: {
+        "n_components": 2,
+        "covariance_type": "diag",
+        "reg_covar": 1e-1,
+        "init_params": "random",
+    },
+}
+SEMILLA_GMM = 42
 
 # función de entrenamiento para el modelo GMM
 def entrenar_modelo(x, y):
     """Ajusta una mezcla por clase y calcula sus probabilidades a priori."""
+    if RUTA_CSV not in CONFIGURACIONES_GMM:
+        raise ValueError(f"No hay configuración GMM para: {RUTA_CSV}")
+
+    configuracion = CONFIGURACIONES_GMM[RUTA_CSV]
     # lista para almacenar los modelos GMM de cada clase
     # lista para almacenar los log-priores de cada clase
     modelos = []
@@ -29,16 +57,13 @@ def entrenar_modelo(x, y):
         # IMPORTANTE
         # crea el modelo GMM con dos componentes y covarianza diagonal
         modelo = GaussianMixture(
-            n_components=2, # número de componentes gaussianas en el GMM
-            covariance_type="tied", # tipo de covarianza diagonal
-            tol=1e-3, # tolerancia para la convergencia del algoritmo EM
-            reg_covar=1e-1, # regularización para la covarianza
-            max_iter=200, # número máximo de iteraciones para el algoritmo EM
-            n_init=3, # número de inicializaciones del algoritmo EM
-            init_params="kmeans", # método de inicialización de los parámetros del GMM
-            random_state=42,
-            verbose=0, # nivel de verbosidad del algoritmo EM
-            verbose_interval=10 # intervalo de verbosidad del algoritmo EM
+            **configuracion,
+            tol=1e-3,
+            max_iter=300,
+            n_init=3,
+            random_state=SEMILLA_GMM,
+            verbose=0,
+            verbose_interval=10,
         )
         # ajusta el modelo GMM a las muestras de la clase actual
         modelo.fit(muestras)
@@ -49,11 +74,23 @@ def entrenar_modelo(x, y):
         log_priores.append(float(np.log(len(muestras) / len(y))))
         print(
             f"GMM {emocion}: {len(muestras)} muestras, "
-            f"2 componentes, {modelo.n_iter_} iteraciones, prior={len(muestras) / len(y):.4f}"
+            f"{modelo.n_components} componentes, {modelo.covariance_type}, "
+            f"{modelo.n_iter_} iteraciones, prior={len(muestras) / len(y):.4f}"
         )
         # imprime un resumen del modelo GMM ajustado para la clase actual
         # RETORNAMOS LOS MODELOS Y LOG-PRIORES DE CADA CLASE AL FINAL DE LA FUNCIÓN
-    return {"modelos": modelos, "log_priores": np.array(log_priores), "clases": list(CLASES)}
+    return {
+        "modelos": modelos,
+        "log_priores": np.array(log_priores),
+        "clases": list(CLASES),
+        "parametros": {
+            **configuracion,
+            "tol": 1e-3,
+            "max_iter": 300,
+            "n_init": 3,
+            "random_state": SEMILLA_GMM,
+        },
+    }
 
 # función de predicción para el modelo GMM
 def predecir(modelo, x):

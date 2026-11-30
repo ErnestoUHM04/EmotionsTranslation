@@ -30,6 +30,15 @@ from mlp import (
 )
 
 
+def parametros_modelo(modelo):
+    """Devuelve parámetros serializables para estimadores simples o compuestos."""
+    if hasattr(modelo, "get_params"):
+        return modelo.get_params()
+    if isinstance(modelo, dict) and "parametros" in modelo:
+        return modelo["parametros"]
+    return {}
+
+
 def ejecutar_pipeline(nombre_modelo, entrenar_modelo, predecir, ruta):
     # La ruta elegida determina el nombre de la carpeta de resultados.
     vectores = {RUTA_CSV_OG: "ALL", RUTA_CSV_MFCC: "MFCC", RUTA_CSV_LPC: "LPC"}
@@ -94,7 +103,7 @@ def _entrenar_y_evaluar(ruta, carpeta, nombre, entrenar_modelo, predecir):
                 "clases": CLASES,
                 "vector": Path(ruta).name,
                 "semilla_division": SEMILLA_DIVISION,
-                "parametros_modelo": modelo.get_params(),
+                "parametros_modelo": parametros_modelo(modelo),
                 "actrices_entrenamiento": sorted(
                     np.unique(actrices[entrenamiento]).tolist()
                 ),
