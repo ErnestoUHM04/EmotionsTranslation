@@ -10,22 +10,33 @@ from mlp import RUTA_CSV_OG, RUTA_CSV_MFCC, RUTA_CSV_LPC
 from modelos_clasicos import ejecutar_pipeline
 
 # Selecciona RUTA_CSV_OG, RUTA_CSV_MFCC o RUTA_CSV_LPC.
-RUTA_CSV = RUTA_CSV_LPC
+RUTA_CSV = RUTA_CSV_OG
 
-# definimos auqi los parametros
+# Seleccionados con validación macro-F1, sin consultar el conjunto de prueba:
+# se evaluaron K impares de 1 a 41, pesos uniform/distance y distancias
+# euclidiana/manhattan sobre cada vector.
+CONFIGURACIONES_KNN = {
+    RUTA_CSV_MFCC: {"n_neighbors": 29, "weights": "uniform", "metric": "manhattan"},
+    RUTA_CSV_LPC: {"n_neighbors": 1, "weights": "uniform", "metric": "euclidean"},
+    RUTA_CSV_OG: {"n_neighbors": 35, "weights": "uniform", "metric": "euclidean"},
+}
+
+# definimos aquí los parámetros
 def entrenar_modelo(x, y):
-    """Ajusta KNN con cinco vecinos y distancia euclidiana."""
-    K = 7 # número de vecinos a considerar en el clasificador KNN <------- CAMBIAR ESTE VALOR PARA PROBAR DIFERENTES CONFIGURACIONES
-    # crea el clasificador KNN con los parámetros especificados
+    """Ajusta KNN con la configuración validada para el vector activo."""
+    if RUTA_CSV not in CONFIGURACIONES_KNN:
+        raise ValueError(f"No hay configuración KNN para: {RUTA_CSV}")
+
+    configuracion = CONFIGURACIONES_KNN[RUTA_CSV]
     modelo = KNeighborsClassifier(
-        n_neighbors=K, # se define el parametro de vecinos a considerar
-        algorithm="auto", # se selecciona automáticamente el algoritmo más adecuado
-        leaf_size=30, # tamaño de la hoja para el árbol de búsqueda
-        weights="distance", # todos los vecinos tienen el mismo peso
-        metric="euclidean") # se utiliza la distancia euclidiana
+        **configuracion,
+        algorithm="auto",
+        leaf_size=30,
+    )
     # ajusta el modelo KNN a los datos de entrenamiento
     modelo.fit(x, y)
     # imprime la configuración del modelo KNN
+    print(f"Vector KNN: {RUTA_CSV}")
     print(f"Configuración KNN: {modelo.get_params()}")
     # devuelve el modelo para su uso posterior
     return modelo

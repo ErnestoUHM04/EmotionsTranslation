@@ -1,0 +1,31 @@
+Entrenamiento: 320 audios, actrices [4, 5, 7, 8, 9, 10, 11, 12, 14, 17]
+Validación: 96 audios, actrices [3, 13, 15]
+Prueba: 128 audios, actrices [1, 2, 6, 16]
+Vector KNN: caracteristicas_prueba_mfcc.csv
+Configuración KNN: {'algorithm': 'auto', 'leaf_size': 30, 'metric': 'manhattan', 'metric_params': None, 'n_jobs': None, 'n_neighbors': 29, 'p': 2, 'weights': 'uniform'}
+
+Exactitud en validación: 0.3958
+Exactitud en prueba: 0.2734
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Felicidad  Tristeza  Enojo
+Neutral         23          2         6      1
+Felicidad       16          4         6      6
+Tristeza        25          0         7      0
+Enojo           24          1         6      1
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.2614    0.7188    0.3833        32
+   Felicidad     0.5714    0.1250    0.2051        32
+    Tristeza     0.2800    0.2188    0.2456        32
+       Enojo     0.1250    0.0312    0.0500        32
+
+    accuracy                         0.2734       128
+   macro avg     0.3094    0.2734    0.2210       128
+weighted avg     0.3094    0.2734    0.2210       128
+
+Figura de la matriz de confusión guardada en: models_prueba/KNN_MFCC_20261130/KNN_MFCC_20261130_matriz_confusion.png
+
+Modelo y salida guardados en: models_prueba/KNN_MFCC_20261130
