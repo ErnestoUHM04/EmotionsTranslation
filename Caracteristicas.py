@@ -13,15 +13,37 @@ from parselmouth.praat import call
 # 1. CONFIGURACIÓN GENERAL
 # ============================================================
 
+# Selecciona "ACTRICES" para los audios anonimizados o "RAVDESS" para
+# recuperar la fuente original. Las características extraídas son las mismas.
+FUENTE_DATOS = "ACTRICES"
+
 RUTA_RAVDESS = Path("RAVDESS/Audio_Speech_Actors_01-24")
+RUTA_PRUEBA = Path("audios_wav_16k_mono")
 
 RUTA_CSV = "caracteristicas_ravdess.csv"
+RUTA_CSV_PRUEBA = "caracteristicas_prueba.csv"
+
+if FUENTE_DATOS == "ACTRICES":
+    RUTA_AUDIOS_ACTIVA = RUTA_PRUEBA
+    RUTA_CSV_ACTIVA = RUTA_CSV_PRUEBA
+elif FUENTE_DATOS == "RAVDESS":
+    RUTA_AUDIOS_ACTIVA = RUTA_RAVDESS
+    RUTA_CSV_ACTIVA = RUTA_CSV
+else:
+    raise ValueError('FUENTE_DATOS debe ser "ACTRICES" o "RAVDESS".')
 
 EMOCIONES = {
     "01": "Neutral",
     "03": "Felicidad",
     "04": "Tristeza",
     "05": "Enojo"
+}
+
+EMOCIONES_ACTRICES = {
+    "NEUTRALIDAD": ("01", "Neutral"),
+    "FELICIDAD": ("03", "Felicidad"),
+    "TRISTEZA": ("04", "Tristeza"),
+    "ENOJO": ("05", "Enojo")
 }
 
 # Frecuencia de muestreo para las características principales
@@ -395,16 +417,55 @@ def extraer_caracteristicas_audio(ruta_audio):
 
 
 # ============================================================
-# 12. GENERAR CSV DE RAVDESS
+# 12. GENERAR CSV DE CARACTERÍSTICAS
 # ============================================================
+
+def obtener_identificadores_audio(ruta):
+    """Devuelve actor, código y emoción según la fuente configurada."""
+    nombre = ruta.stem
+
+    if FUENTE_DATOS == "RAVDESS":
+        partes = nombre.split("-")
+
+        if len(partes) != 7:
+            return None
+
+        emocion_codigo = partes[2]
+        actor_codigo = partes[6]
+
+        if emocion_codigo not in EMOCIONES or int(actor_codigo) % 2 != 0:
+            return None
+
+        return actor_codigo, emocion_codigo, EMOCIONES[emocion_codigo]
+
+    partes = nombre.split("_")
+
+    if len(partes) != 3:
+        return None
+
+    actriz_codigo, emocion_nombre, frase_codigo = partes
+
+    if (
+        not actriz_codigo.startswith("ACTRIZ")
+        or not actriz_codigo[6:].isdigit()
+        or emocion_nombre not in EMOCIONES_ACTRICES
+        or not frase_codigo.isdigit()
+    ):
+        return None
+
+    actor_codigo = actriz_codigo.replace("ACTRIZ", "")
+    emocion_codigo, emocion = EMOCIONES_ACTRICES[emocion_nombre]
+
+    return actor_codigo, emocion_codigo, emocion
+
 
 def generar_csv_ravdess():
 
     registros = []
     errores = []
 
-    # Buscar todos los archivos WAV
-    archivos = list(RUTA_RAVDESS.rglob("*.wav"))
+    # Buscar todos los archivos WAV de la fuente activa
+    archivos = list(RUTA_AUDIOS_ACTIVA.rglob("*.wav"))
 
     print(f"Audios encontrados: {len(archivos)}")
 
@@ -412,25 +473,12 @@ def generar_csv_ravdess():
 
         try:
 
-            # Nombre sin extensión
-            nombre = ruta.stem
+            identificadores = obtener_identificadores_audio(ruta)
 
-            # Separar los campos del nombre
-            partes = nombre.split("-")
-
-            if len(partes) != 7:
+            if identificadores is None:
                 continue
 
-            emocion_codigo = partes[2]
-            actor_codigo = partes[6]
-
-            # Conservar únicamente las cuatro emociones
-            if emocion_codigo not in EMOCIONES:
-                continue
-
-            # Conservar únicamente actrices (IDs pares)
-            if int(actor_codigo) % 2 != 0:
-                continue
+            actor_codigo, emocion_codigo, emocion = identificadores
 
             # Extraer características
             caracteristicas = extraer_caracteristicas_audio(str(ruta))
@@ -439,7 +487,7 @@ def generar_csv_ravdess():
             caracteristicas["archivo"] = ruta.name
             caracteristicas["actor"] = actor_codigo
             caracteristicas["emocion_codigo"] = emocion_codigo
-            caracteristicas["emocion"] = EMOCIONES[emocion_codigo]
+            caracteristicas["emocion"] = emocion
 
             registros.append(caracteristicas)
 
@@ -484,7 +532,7 @@ def generar_csv_ravdess():
 
     # Guardar CSV
     df.to_csv(
-        RUTA_CSV,
+        RUTA_CSV_ACTIVA,
         index=False,
         encoding="utf-8-sig"
     )
@@ -502,7 +550,7 @@ def generar_csv_ravdess():
 
     print(f"Total de características: {len(otras_columnas)}")
 
-    print(f"CSV generado: {RUTA_CSV}")
+    print(f"CSV generado: {RUTA_CSV_ACTIVA}")
 
     # Distribución de emociones
     print("\nDistribución de emociones:")

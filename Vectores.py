@@ -7,7 +7,9 @@
 import pandas as pd
 
 # Cargar el archivo CSV original
-df = pd.read_csv("caracteristicas_ravdess.csv") # nuestro archivo CSV original (3)
+# AQUI SE DEBE CARGAR EL CSV DE RAVDESS O DE LAS PRUEBAS CON ACTRICES
+#df = pd.read_csv("caracteristicas_ravdess.csv") # nuestro archivo CSV original (3)
+df = pd.read_csv("caracteristicas_prueba.csv")
 
 # Separar las columnas de MFCC y LPC
 mfcc_columns = [col for col in df.columns if "mfcc" in col]
@@ -23,5 +25,7 @@ df_mfcc = df[first_columns + df_mfcc.columns.tolist()]
 df_lpc = df[first_columns + df_lpc.columns.tolist()]
 
 # Guardar los nuevos CSV
-df_mfcc.to_csv("caracteristicas_ravdess_mfcc.csv", index=False)
-df_lpc.to_csv("caracteristicas_ravdess_lpc.csv", index=False)
+#df_mfcc.to_csv("caracteristicas_ravdess_mfcc.csv", index=False)
+#df_lpc.to_csv("caracteristicas_ravdess_lpc.csv", index=False)
+df_mfcc.to_csv("caracteristicas_prueba_mfcc.csv", index=False)
+df_lpc.to_csv("caracteristicas_prueba_lpc.csv", index=False)

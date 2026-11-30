@@ -50,9 +50,21 @@ El código espera encontrar los audios en `RAVDESS/Audio_Speech_Actors_01-24/Act
 python Caracteristicas.py
 ```
 
-[Caracteristicas.py](Caracteristicas.py) recorre los WAV de la ruta anterior y extrae MFCC, LPC, frecuencia fundamental, RMS, ZCR, centroide espectral, jitter, shimmer y HNR. Genera `caracteristicas_ravdess.csv` con los identificadores, la emoción y las características. Si ocurren errores durante el procesamiento de audios, los registra en `errores_procesamiento.csv`.
+[Caracteristicas.py](Caracteristicas.py) recorre los WAV de la fuente seleccionada y extrae MFCC, LPC, frecuencia fundamental, RMS, ZCR, centroide espectral, jitter, shimmer y HNR. El script conserva el mismo formato de columnas y los mismos procesos de extracción para ambas fuentes.
 
-La entrada y la salida se configuran con `RUTA_RAVDESS` y `RUTA_CSV` dentro del script. La extracción puede tardar según la cantidad de audios.
+La fuente activa se configura con `FUENTE_DATOS`:
+
+```python
+# Audios propios anonimizados:
+FUENTE_DATOS = "ACTRICES"
+
+# Corpus RAVDESS original:
+# FUENTE_DATOS = "RAVDESS"
+```
+
+Con `ACTRICES`, procesa `audios_wav_16k_mono/` y genera `caracteristicas_prueba.csv`. Para mantener compatibilidad con el entrenamiento actual, únicamente procesa `Neutral`, `Felicidad`, `Tristeza` y `Enojo`; los audios de las otras cuatro emociones se omiten sin modificarse. Los identificadores de actriz se convierten de `ACTRIZ01` a `01`, etc.
+
+Con `RAVDESS`, procesa la ruta original, conserva el filtrado de actrices y las cuatro emociones, y genera `caracteristicas_ravdess.csv` como antes. Si ocurren errores durante el procesamiento, el script los registra en `errores_procesamiento.csv`. La extracción puede tardar según la cantidad de audios.
 
 ### 3. Generar los otros vectores
 
