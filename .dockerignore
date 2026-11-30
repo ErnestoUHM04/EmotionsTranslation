@@ -1,9 +1,21 @@
-.git
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-*.zip
-*.csv
-.vscode
-.DS_Store
+# Ignorar todo por defecto: cualquier carpeta o archivo nuevo en GitHub
+# (RAVDESS, audio_espanol, audios_prueba, scripts de entrenamiento, CSV, etc.)
+# queda fuera de la imagen de producción automáticamente.
+*
+
+# Permitir únicamente los archivos necesarios para ejecutar el sistema en producción
+!Dockerfile
+!interfaz_bmw
+!interfaz_bmw/**
+!models
+!models/**
+!output_base
+!output_base/**
+!oraciones.txt
+
+# Excluir cachés y archivos temporales dentro de las rutas permitidas
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.DS_Store

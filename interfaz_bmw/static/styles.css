@@ -572,6 +572,10 @@ body[data-emotion="Enojo"] .neon-asphalt-wide {
   align-items: center;
   justify-content: center;
 }
+.car-hotspot[hidden],
+.mtab[hidden] {
+  display: none;
+}
 
 .pulse-ring {
   position: absolute;

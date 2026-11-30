@@ -329,8 +329,25 @@ async function initData() {
     state.models = mRes.models || [];
     state.samples = rRes.samples || [];
 
+    const hasSamples = rRes.enabled !== false && state.samples.length > 0;
+    const btnRandom = $("#btnRandomRavdess");
+    const btnOpenCorpus = $("#btnOpenCorpus");
+    const tabSamplesBtn = document.querySelector('.mtab[data-tab="tabSamples"]');
+    const tabPlotsBtn = document.querySelector('.mtab[data-tab="tabPlots"]');
+    const tabSamplesView = $("#tabSamples");
+    const tabPlotsView = $("#tabPlots");
+
+    if (!hasSamples) {
+      if (btnRandom) btnRandom.hidden = true;
+      if (btnOpenCorpus) btnOpenCorpus.textContent = "Gráficas";
+      if (tabSamplesBtn) tabSamplesBtn.hidden = true;
+      if (tabSamplesView) tabSamplesView.classList.remove("active");
+      if (tabPlotsBtn) tabPlotsBtn.classList.add("active");
+      if (tabPlotsView) tabPlotsView.classList.add("active");
+    }
+
     renderModelsModal();
-    renderSamples("ALL");
+    if (hasSamples) renderSamples("ALL");
     renderPlots(cRes.assets || []);
   } catch (e) {
     console.error(e);

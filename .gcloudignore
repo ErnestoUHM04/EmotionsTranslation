@@ -1,9 +1,22 @@
-.git
-__pycache__
-*.pyc
-*.pyo
-*.pyd
-*.zip
-*.csv
-.vscode
-.DS_Store
+# Ignorar todo por defecto para evitar subir audios de entrenamiento
+# (RAVDESS, audio_espanol, audios_prueba) u otros archivos no productivos.
+*
+
+# Permitir únicamente los archivos requeridos por el sistema en producción
+!Dockerfile
+!interfaz_bmw/
+!interfaz_bmw/**/
+!interfaz_bmw/**
+!models/
+!models/**/
+!models/**
+!output_base/
+!output_base/**
+!oraciones.txt
+
+# Excluir cachés y archivos temporales
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.DS_Store

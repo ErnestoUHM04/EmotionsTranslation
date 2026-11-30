@@ -22,6 +22,7 @@ from model_registry import (
 )
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+IS_PRODUCTION = os.environ.get("PRODUCTION", "").lower() in {"1", "true", "yes"}
 
 app = FastAPI(title="BMW Purple Emotion Studio", version="1.0.0")
 app.add_middleware(
@@ -36,7 +37,11 @@ registry = ModelRegistry()
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "models_count": len(registry.list_models())}
+    return {
+        "status": "ok",
+        "models_count": len(registry.list_models()),
+        "production": IS_PRODUCTION,
+    }
 
 
 @app.get("/api/models")
@@ -58,11 +63,16 @@ def get_confusion_matrix(model_id: str):
 
 @app.get("/api/ravdess/samples")
 def get_ravdess_samples():
-    return {"samples": list_ravdess_samples(limit_per_emotion=8)}
+    if IS_PRODUCTION:
+        return {"samples": [], "enabled": False}
+    samples = list_ravdess_samples(limit_per_emotion=8)
+    return {"samples": samples, "enabled": len(samples) > 0}
 
 
 @app.get("/api/ravdess/audio/{sample_path:path}")
 def get_ravdess_audio(sample_path: str):
+    if IS_PRODUCTION:
+        raise HTTPException(status_code=404, detail="Audios de entrenamiento deshabilitados en producción")
     target = (RAVDESS_DIR / sample_path).resolve()
     if not str(target).startswith(str(RAVDESS_DIR.resolve())) or not target.exists():
         raise HTTPException(status_code=404, detail="Audio RAVDESS no encontrado")
@@ -181,6 +191,8 @@ def predict_ravdess(
     vector_type: str = Form("ALL"),
     compare_all: bool = Form(True),
 ):
+    if IS_PRODUCTION:
+        raise HTTPException(status_code=404, detail="Audios de entrenamiento deshabilitados en producción")
     target = (RAVDESS_DIR / sample_id).resolve()
     if not str(target).startswith(str(RAVDESS_DIR.resolve())) or not target.exists():
         raise HTTPException(status_code=404, detail="Muestra RAVDESS no encontrada")
