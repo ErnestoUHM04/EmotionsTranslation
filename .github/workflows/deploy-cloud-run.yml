@@ -17,8 +17,8 @@ on:
 env:
   PROJECT_ID: traductor-viejas-app
   REGION: us-central1
-  SERVICE: traductor-bmw
-  IMAGE: us-central1-docker.pkg.dev/traductor-viejas-app/cloud-run-source-deploy/traductor-bmw
+  SERVICE: proyecto
+  IMAGE: us-central1-docker.pkg.dev/traductor-viejas-app/cloud-run-source-deploy/proyecto
 
 jobs:
   deploy:
