@@ -205,7 +205,7 @@ def extraer_mfcc(audio):
 # 5. EXTRACCIÓN DE F0
 # ============================================================
 
-def extraer_f0(audio):
+def extraer_f0(audio, audio_original, sr_original):
 
     f0, voiced_flag, voiced_probs = librosa.pyin(
         audio,
@@ -218,6 +218,18 @@ def extraer_f0(audio):
 
     # Conservar únicamente valores válidos
     f0_validas = f0[np.isfinite(f0)]
+
+    # Usar Praat solo si pYIN no encontró ninguna trama periódica.
+    if f0_validas.size == 0:
+        # Si pYIN no encontró ninguna frecuencia fundamental válida, usar Praat para estimarla.
+        # Praat funciona de la siguiente manera:
+        # 1. Crear un objeto Sound a partir del audio original.
+        # 2. Llamar a la función "To Pitch" de Praat para estimar la frecuencia fundamental.
+        # 3. Extraer los valores de frecuencia y filtrar los no finitos y los menores o iguales a 0.
+        sonido = parselmouth.Sound(audio_original, sampling_frequency=sr_original)
+        pitch = call(sonido, "To Pitch", 0.0, 60, 500)
+        f0_praat = np.asarray(pitch.selected_array["frequency"], dtype=float)
+        f0_validas = f0_praat[np.isfinite(f0_praat) & (f0_praat > 0)]
 
     if f0_validas.size == 0:
         return np.nan, np.nan
@@ -373,7 +385,11 @@ def extraer_caracteristicas_audio(ruta_audio):
 
     # ---------------- F0 ----------------
 
-    f0_promedio, f0_desviacion = extraer_f0(audio_16000)
+    f0_promedio, f0_desviacion = extraer_f0(
+        audio_16000,
+        audio_original,
+        sr_original
+    )
 
     fila["f0_promedio"] = f0_promedio
     fila["f0_desviacion"] = f0_desviacion
