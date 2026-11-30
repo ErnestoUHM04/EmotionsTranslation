@@ -3,6 +3,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from pathlib import Path
 import json
+import random
 import sys
 import traceback
 
@@ -11,6 +12,8 @@ import numpy as np
 from keras.models import Sequential
 from keras.layers import Conv1D, MaxPooling1D, Flatten, Dense, Input
 from keras.callbacks import EarlyStopping
+from keras.optimizers import Adam
+from keras.utils import set_random_seed
 from sklearn.preprocessing import StandardScaler
 
 from mlp import ( # reutilizamos constantes y funciones de mlp.py para mantener consistencia y evitar duplicación de código
@@ -18,11 +21,25 @@ from mlp import ( # reutilizamos constantes y funciones de mlp.py para mantener 
     RUTA_CSV_OG,
     RUTA_CSV_MFCC,
     RUTA_CSV_LPC,
+    SEMILLA_DIVISION,
     SalidaDuplicada,
     cargar_datos,
     evaluar_clasificacion,
     separar_por_actriz,
 )
+
+# La división se mantiene igual a la del MLP para que las métricas sean
+# comparables. Cada conjunto usa su propia inicialización CNN; modifica aquí
+# una semilla si quieres probar otra sin alterar las demás rutas.
+SEMILLAS_MODELO_CNN = {
+    RUTA_CSV_MFCC: 7,
+    RUTA_CSV_LPC: 95,
+    RUTA_CSV_OG: 24,
+}
+TASA_APRENDIZAJE_CNN = 1e-3
+EPOCAS_MAXIMAS_CNN = 50
+TAMANO_LOTE_CNN = 32
+
 
 def crear_modelo(numero_caracteristicas):
     """Construye y compila una CNN 1D para los vectores de características de audio."""
@@ -91,14 +108,18 @@ def crear_modelo(numero_caracteristicas):
     # 'recall' para sensibilidad
     # 'f1_score' para la medida F1
 
-    cnn.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+    cnn.compile(
+        optimizer=Adam(learning_rate=TASA_APRENDIZAJE_CNN),
+        loss='sparse_categorical_crossentropy',
+        metrics=['accuracy'],
+    )
 
     return cnn
 
 
 def main():
     """Carga las características, entrena la CNN y evalúa los audios de prueba."""
-    ruta = RUTA_CSV_LPC
+    ruta = RUTA_CSV_OG
     nombres_vectores = {
         RUTA_CSV_OG: "ALL",
         RUTA_CSV_MFCC: "MFCC",
@@ -108,7 +129,8 @@ def main():
         raise ValueError(f"No se reconoce el archivo de características: {ruta}")
 
     nombre = f"CNN_{nombres_vectores[ruta]}_{datetime.now().strftime('%Y%m%d')}"
-    carpeta = Path("models") / nombre
+    #CAMBIAR PATH PARA LAS PRUEBAS CON ACTRICES DE HABLA HISPANA
+    carpeta = Path("models_prueba") / nombre
     carpeta.mkdir(parents=True, exist_ok=True)
 
     with (carpeta / f"{nombre}_salida.txt").open("w", encoding="utf-8") as archivo:
@@ -123,6 +145,16 @@ def main():
 
 
 def entrenar_y_guardar(ruta, carpeta, nombre):
+    if ruta not in SEMILLAS_MODELO_CNN:
+        raise ValueError(f"No hay semilla CNN configurada para: {ruta}")
+
+    semilla_modelo = SEMILLAS_MODELO_CNN[ruta]
+    random.seed(semilla_modelo)
+    np.random.seed(semilla_modelo)
+    set_random_seed(semilla_modelo)
+
+    print(f"Semilla de división: {SEMILLA_DIVISION}")
+    print(f"Semilla del modelo CNN: {semilla_modelo}")
     x, y, columnas_caracteristicas, actrices = cargar_datos(ruta, incluir_actores=True)
     entrenamiento, validacion, prueba = separar_por_actriz(x, y, actrices)
     x_entrenamiento, y_entrenamiento = x[entrenamiento], y[entrenamiento]
@@ -161,8 +193,8 @@ def entrenar_y_guardar(ruta, carpeta, nombre):
     cnn.fit(
         x_entrenamiento,
         y_entrenamiento,
-        epochs=50,
-        batch_size=32,
+        epochs=EPOCAS_MAXIMAS_CNN,
+        batch_size=TAMANO_LOTE_CNN,
         validation_data=(x_validacion, y_validacion),
         callbacks=[parada_temprana],
         verbose=1,
@@ -184,7 +216,35 @@ def entrenar_y_guardar(ruta, carpeta, nombre):
     joblib.dump(escalador, carpeta / f"{nombre}_escalador.pkl")
     with (carpeta / f"{nombre}_metadatos.json").open("w", encoding="utf-8") as archivo:
         json.dump(
-            {"caracteristicas": columnas_caracteristicas, "clases": CLASES},
+            {
+                "caracteristicas": columnas_caracteristicas,
+                "clases": CLASES,
+                "vector": ruta.name if hasattr(ruta, "name") else Path(ruta).name,
+                "semilla_division": SEMILLA_DIVISION,
+                "semilla_modelo": semilla_modelo,
+                "tasa_aprendizaje": TASA_APRENDIZAJE_CNN,
+                "epocas_maximas": EPOCAS_MAXIMAS_CNN,
+                "tamano_lote": TAMANO_LOTE_CNN,
+                "arquitectura": [
+                    "Conv1D(32, kernel=3, padding=same, ReLU)",
+                    "MaxPooling1D(2)",
+                    "Conv1D(64, kernel=3, padding=same, ReLU)",
+                    "MaxPooling1D(2)",
+                    "Conv1D(128, kernel=3, padding=same, ReLU)",
+                    "MaxPooling1D(2)",
+                    "Dense(128, ReLU)",
+                    "Dense(4, softmax)",
+                ],
+                "actrices_entrenamiento": sorted(
+                    np.unique(actrices[entrenamiento]).tolist()
+                ),
+                "actrices_validacion": sorted(
+                    np.unique(actrices[validacion]).tolist()
+                ),
+                "actrices_prueba": sorted(
+                    np.unique(actrices[prueba]).tolist()
+                ),
+            },
             archivo,
             ensure_ascii=False,
             indent=2,

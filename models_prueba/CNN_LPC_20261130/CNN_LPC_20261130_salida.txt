@@ -1,0 +1,79 @@
+Semilla de división: 42
+Semilla del modelo CNN: 95
+Entrenamiento: 320 audios, actrices [4, 5, 7, 8, 9, 10, 11, 12, 14, 17]
+Validación: 96 audios, actrices [3, 13, 15]
+Prueba: 128 audios, actrices [1, 2, 6, 16]
+Model: "sequential"
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ conv1d (Conv1D)                 │ (None, 42, 32)         │           128 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling1d (MaxPooling1D)    │ (None, 21, 32)         │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv1d_1 (Conv1D)               │ (None, 21, 64)         │         6,208 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling1d_1 (MaxPooling1D)  │ (None, 10, 64)         │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv1d_2 (Conv1D)               │ (None, 10, 128)        │        24,704 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling1d_2 (MaxPooling1D)  │ (None, 5, 128)         │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ flatten (Flatten)               │ (None, 640)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 128)            │        82,048 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_1 (Dense)                 │ (None, 4)              │           516 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 113,604 (443.77 KB)
+ Trainable params: 113,604 (443.77 KB)
+ Non-trainable params: 0 (0.00 B)
+Epoch 1/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m5s[0m 641ms/step - accuracy: 0.1562 - loss: 1.4210[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m1s[0m 13ms/step - accuracy: 0.2500 - loss: 1.3957 - val_accuracy: 0.2604 - val_loss: 1.3768
+Epoch 2/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.1562 - loss: 1.3750[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.3344 - loss: 1.3530 - val_accuracy: 0.3021 - val_loss: 1.3620
+Epoch 3/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.4375 - loss: 1.3366[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.4125 - loss: 1.3185 - val_accuracy: 0.3229 - val_loss: 1.3579
+Epoch 4/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4062 - loss: 1.2954[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4313 - loss: 1.2798 - val_accuracy: 0.3438 - val_loss: 1.3719
+Epoch 5/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.4062 - loss: 1.2624[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.4563 - loss: 1.2355 - val_accuracy: 0.3438 - val_loss: 1.3979
+Epoch 6/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 9ms/step - accuracy: 0.5000 - loss: 1.2215[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.4688 - loss: 1.1899 - val_accuracy: 0.3333 - val_loss: 1.4217
+Epoch 7/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5000 - loss: 1.1744[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.5000 - loss: 1.1439 - val_accuracy: 0.3125 - val_loss: 1.4499
+Epoch 8/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5000 - loss: 1.1357[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.5406 - loss: 1.0955 - val_accuracy: 0.3021 - val_loss: 1.4990
+Epoch 9/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4688 - loss: 1.1170[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.5875 - loss: 1.0423 - val_accuracy: 0.3229 - val_loss: 1.5779
+Epoch 10/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 9ms/step - accuracy: 0.4688 - loss: 1.1172[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.5969 - loss: 0.9942 - val_accuracy: 0.2917 - val_loss: 1.6325
+Epoch 11/50
+[1m 1/10[0m [32m━━[0m[37m━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 10ms/step - accuracy: 0.4688 - loss: 1.0912[1m10/10[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.6281 - loss: 0.9500 - val_accuracy: 0.3021 - val_loss: 1.5807
+
+Pérdida en prueba: 1.3436
+Exactitud en prueba: 0.3594
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Felicidad  Tristeza  Enojo
+Neutral          7          3        12     10
+Felicidad        3          7        13      9
+Tristeza         4          0        22      6
+Enojo           10          3         9     10
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.2917    0.2188    0.2500        32
+   Felicidad     0.5385    0.2188    0.3111        32
+    Tristeza     0.3929    0.6875    0.5000        32
+       Enojo     0.2857    0.3125    0.2985        32
+
+    accuracy                         0.3594       128
+   macro avg     0.3772    0.3594    0.3399       128
+weighted avg     0.3772    0.3594    0.3399       128
+
+Figura de la matriz de confusión guardada en: models_prueba/CNN_LPC_20261130/CNN_LPC_20261130_matriz_confusion.png
+WARNING:absl:You are saving your model as an HDF5 file via `model.save()` or `keras.saving.save_model(model)`. This file format is considered legacy. We recommend using instead the native Keras format, e.g. `model.save('my_model.keras')` or `keras.saving.save_model(model, 'my_model.keras')`. 
+
+Modelo y salida guardados en: models_prueba/CNN_LPC_20261130
