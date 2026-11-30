@@ -19,25 +19,12 @@ const state = {
   recordedBuffers: [],
   recordSampleRate: 44100,
   bass: 0,
-  mid: 0,
   pulse: 0,
   prevEnergy: 0,
-  prevWaveEnergy: 0,
-  waveCooldown: 0,
   flameIntensity: 0,
   flames: [],
   sparks: [],
-  ripples: [],
-  soundParticles: [],
 };
-
-const SPEAKER_SOURCES = [
-  { x: 0.411, y: 0.579, r0: 0.028, rMax: 0.145, band: "bass" },
-  { x: 0.5025, y: 0.580, r0: 0.035, rMax: 0.195, band: "bass" },
-  { x: 0.594, y: 0.579, r0: 0.028, rMax: 0.145, band: "bass" },
-  { x: 0.213, y: 0.651, r0: 0.022, rMax: 0.115, band: "mid" },
-  { x: 0.787, y: 0.651, r0: 0.022, rMax: 0.115, band: "mid" },
-];
 
 const PLAY_SVG = `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>`;
 const PAUSE_SVG = `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"></rect><rect x="13.5" y="4" width="4.5" height="16" rx="1"></rect></svg>`;
@@ -269,119 +256,6 @@ function updateAndDrawFlames(fCanvas, fCtx, lowEnergy, crackleEnergy) {
   fCtx.restore();
 }
 
-function spawnSoundwaveRipples(W, H, bass, mid) {
-  SPEAKER_SOURCES.forEach((spk, idx) => {
-    const level = spk.band === "bass" ? bass : mid;
-    if (level < 0.06) return;
-    const isCenter = idx === 1;
-    state.ripples.push({
-      x: spk.x * W,
-      y: spk.y * H,
-      r: spk.r0 * W,
-      maxR: spk.rMax * W * (0.78 + level * 0.55),
-      speed: W * (isCenter ? 0.0044 : 0.0036) * (0.85 + level * 0.7),
-      life: 1.0,
-      decay: isCenter ? 0.018 : 0.022,
-      lineWidth: (isCenter ? 3.0 : 2.1) * (0.8 + level * 0.9),
-      bright: isCenter || level > 0.35,
-    });
-
-    if (idx < 3) {
-      const pCount = Math.max(1, Math.round(level * 4));
-      for (let i = 0; i < pCount; i++) {
-        const angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 2.4;
-        const speed = W * (0.0012 + Math.random() * 0.0022) * (0.65 + level);
-        state.soundParticles.push({
-          x: spk.x * W + (Math.random() - 0.5) * spk.r0 * W * 1.1,
-          y: spk.y * H + (Math.random() - 0.5) * spk.r0 * W * 1.1,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - W * 0.0004,
-          size: W * (0.0016 + Math.random() * 0.0022) * (0.8 + level * 0.6),
-          life: 1.0,
-          decay: 0.02 + Math.random() * 0.022,
-        });
-      }
-    }
-  });
-}
-
-function updateAndDrawSoundwaves(sCanvas, sCtx, bass, mid) {
-  if (!sCanvas || !sCtx) return;
-  syncFlameCanvasSize(sCanvas);
-  const W = sCanvas.width;
-  const H = sCanvas.height;
-  sCtx.clearRect(0, 0, W, H);
-
-  if (state.waveCooldown > 0) state.waveCooldown -= 1;
-
-  if (state.isPlayingAudio) {
-    const energy = bass * 0.65 + mid * 0.35;
-    const delta = Math.max(0, energy - state.prevWaveEnergy);
-    const shouldBurst = (delta > 0.035 && state.waveCooldown <= 0) || (energy > 0.07 && state.waveCooldown <= 0);
-    if (shouldBurst) {
-      spawnSoundwaveRipples(W, H, Math.max(bass, 0.14), Math.max(mid, 0.12));
-      state.waveCooldown = delta > 0.08 ? 6 : 13;
-    }
-    state.prevWaveEnergy = energy;
-  } else {
-    state.prevWaveEnergy = 0;
-  }
-
-  if (!state.ripples.length && !state.soundParticles.length) return;
-
-  const rgb = getComputedStyle(document.body).getPropertyValue("--neon-rgb").trim() || "168, 85, 247";
-
-  sCtx.save();
-  sCtx.globalCompositeOperation = "lighter";
-
-  for (let i = state.ripples.length - 1; i >= 0; i--) {
-    const rp = state.ripples[i];
-    rp.r += rp.speed;
-    rp.life -= rp.decay;
-    if (rp.life <= 0 || rp.r >= rp.maxR) {
-      state.ripples.splice(i, 1);
-      continue;
-    }
-    const alpha = Math.pow(rp.life, 1.45) * (rp.bright ? 0.78 : 0.52);
-    sCtx.beginPath();
-    sCtx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-    sCtx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-    sCtx.lineWidth = Math.max(1, rp.lineWidth * rp.life);
-    sCtx.shadowColor = `rgba(${rgb}, ${Math.min(1, alpha * 1.2).toFixed(3)})`;
-    sCtx.shadowBlur = 14;
-    sCtx.stroke();
-
-    if (rp.bright && rp.life > 0.45) {
-      sCtx.beginPath();
-      sCtx.arc(rp.x, rp.y, rp.r * 0.97, 0, Math.PI * 2);
-      sCtx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.42).toFixed(3)})`;
-      sCtx.lineWidth = Math.max(0.8, rp.lineWidth * 0.4 * rp.life);
-      sCtx.stroke();
-    }
-  }
-
-  sCtx.shadowBlur = 10;
-  for (let i = state.soundParticles.length - 1; i >= 0; i--) {
-    const pt = state.soundParticles[i];
-    pt.x += pt.vx;
-    pt.y += pt.vy;
-    pt.vx *= 0.97;
-    pt.vy *= 0.97;
-    pt.life -= pt.decay;
-    if (pt.life <= 0) {
-      state.soundParticles.splice(i, 1);
-      continue;
-    }
-    const a = Math.pow(pt.life, 1.3) * 0.85;
-    sCtx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
-    sCtx.beginPath();
-    sCtx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
-    sCtx.fill();
-  }
-
-  sCtx.restore();
-}
-
 function formatAudioTime(sec) {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";
   const m = Math.floor(sec / 60);
@@ -398,7 +272,6 @@ function updateAudioPlayerUI() {
 
   const playing = !player.paused && !player.ended && !!player.src;
   state.isPlayingAudio = playing;
-  document.body.classList.toggle("audio-playing", playing);
   if (btn) btn.innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
 
   if (fill && Number.isFinite(player.duration) && player.duration > 0) {
@@ -495,8 +368,6 @@ function startRenderLoop() {
   const ctx = canvas.getContext("2d");
   const fCanvas = $("#flameCanvas");
   const fCtx = fCanvas.getContext("2d");
-  const sCanvas = $("#soundwaveCanvas");
-  const sCtx = sCanvas ? sCanvas.getContext("2d") : null;
   const bars = 18;
   let t = 0;
 
@@ -515,26 +386,22 @@ function startRenderLoop() {
         const v = state.dataArray[i * step] / 255;
         vals[i] = v;
         if (i < 6) lowSum += v;
-        if (i >= 6 && i < 15) highSum += v;
+        if (i >= 8 && i < 16) highSum += v;
       }
       energy = lowSum / 6;
-      crackle = highSum / 9;
+      crackle = highSum / 8;
     } else {
       for (let i = 0; i < bars; i++) {
         const idleWave = 0.16 + 0.1 * Math.sin(t + i * 0.5);
         vals[i] = Math.min(1, idleWave + state.pulse * (0.5 + 0.5 * Math.cos(i * 0.55)));
       }
       energy = state.pulse;
-      crackle = state.pulse * 0.6;
     }
 
     state.pulse *= 0.92;
-    state.bass = state.bass * 0.74 + energy * 0.26;
-    state.mid = state.mid * 0.76 + crackle * 0.24;
+    state.bass = state.bass * 0.76 + energy * 0.24;
     document.documentElement.style.setProperty("--bass", state.bass.toFixed(3));
-    document.documentElement.style.setProperty("--mid", state.mid.toFixed(3));
 
-    updateAndDrawSoundwaves(sCanvas, sCtx, state.bass, state.mid);
     updateAndDrawFlames(fCanvas, fCtx, energy, crackle);
 
     const scene = $("#bmwScene");
@@ -543,18 +410,12 @@ function startRenderLoop() {
       const dx = (Math.random() - 0.5) * amp;
       const dy = (Math.random() - 0.5) * amp;
       scene.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
-    } else if (state.isPlayingAudio && state.bass > 0.28) {
-      const amp = Math.min(2.6, (state.bass - 0.24) * 3.0);
-      const dx = (Math.random() - 0.5) * amp;
-      const dy = (Math.random() - 0.5) * amp * 0.7;
-      scene.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
     } else if (scene.style.transform) {
       scene.style.transform = "";
     }
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const hex = getComputedStyle(document.body).getPropertyValue("--neon-hex").trim() || "#a855f7";
-    const core = getComputedStyle(document.body).getPropertyValue("--neon-core").trim() || "#ffffff";
     const w = canvas.width / bars;
 
     for (let i = 0; i < bars; i++) {
@@ -562,13 +423,8 @@ function startRenderLoop() {
       const x = i * w + 2;
       const y = canvas.height - h;
       ctx.fillStyle = hex;
-      ctx.globalAlpha = state.isPlayingAudio ? 0.94 : 0.85;
+      ctx.globalAlpha = 0.88;
       ctx.fillRect(x, y, Math.max(2, w - 4), h);
-      if (state.isPlayingAudio && vals[i] > 0.15) {
-        ctx.fillStyle = core;
-        ctx.globalAlpha = 0.95;
-        ctx.fillRect(x, Math.max(0, y - 2), Math.max(2, w - 4), 2);
-      }
     }
 
     requestAnimationFrame(tick);
