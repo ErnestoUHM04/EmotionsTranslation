@@ -1,9 +1,5 @@
 """Pipeline compartido para modelos clásicos de clasificación."""
 
-# Este módulo define un pipeline compartido para entrenar y evaluar modelos clásicos de clasificación de emociones.
-# NOs srive para evitar duplicación de código y mantener consistencia en la carga de datos y evaluación.
-# también abre la posibilidad de integrar nuevos modelos clásicos sin modificar el pipeline principal.
-
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 import json
@@ -15,7 +11,6 @@ import joblib
 import numpy as np
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.preprocessing import StandardScaler
-
 
 from mlp import (
     CLASES,
@@ -30,27 +25,52 @@ from mlp import (
 )
 
 
+def _serializar_json(valor):
+    if isinstance(valor, (str, int, float, bool)) or valor is None:
+        return valor
+    if isinstance(valor, (list, tuple)):
+        return [_serializar_json(v) for v in valor]
+    if isinstance(valor, dict):
+        return {str(k): _serializar_json(v) for k, v in valor.items()}
+    if isinstance(valor, np.generic):
+        return valor.item()
+    return repr(valor)
+
+
 def parametros_modelo(modelo):
-    """Devuelve parámetros serializables para estimadores simples o compuestos."""
-    if hasattr(modelo, "get_params"):
-        return modelo.get_params()
+    """Devuelve parámetros serializables para estimadores simples, Pipelines o compuestos."""
     if isinstance(modelo, dict) and "parametros" in modelo:
-        return modelo["parametros"]
+        return _serializar_json(modelo["parametros"])
+    if hasattr(modelo, "get_params"):
+        return _serializar_json(modelo.get_params(deep=False))
     return {}
 
 
+def resolver_rutas_cli(ruta_por_defecto):
+    """Permite ejecutar la ruta configurada o pasar ALL/MFCC/LPC/TODOS por CLI."""
+    mapa = {
+        "ALL": [RUTA_CSV_OG],
+        "MFCC": [RUTA_CSV_MFCC],
+        "LPC": [RUTA_CSV_LPC],
+        "TODOS": [RUTA_CSV_OG, RUTA_CSV_MFCC, RUTA_CSV_LPC],
+    }
+    if len(sys.argv) > 1:
+        clave = sys.argv[1].strip().upper()
+        if clave not in mapa:
+            raise ValueError(
+                f"Argumento no válido '{sys.argv[1]}'. Usa ALL, MFCC, LPC o TODOS."
+            )
+        return mapa[clave]
+    return [ruta_por_defecto]
+
+
 def ejecutar_pipeline(nombre_modelo, entrenar_modelo, predecir, ruta):
-    # La ruta elegida determina el nombre de la carpeta de resultados.
     vectores = {RUTA_CSV_OG: "ALL", RUTA_CSV_MFCC: "MFCC", RUTA_CSV_LPC: "LPC"}
     if ruta not in vectores:
         raise ValueError(f"No se reconoce el archivo de características: {ruta}")
     vector = vectores[ruta]
-    # nombre del modelo con vector de características y fecha actual
     nombre = f"{nombre_modelo}_{vector}_{datetime.now().strftime('%Y%m%d')}"
-    # crea la carpeta donde se guardarán los resultados del modelo
-    # mover el PATH para habla hispana
     carpeta = Path("models_prueba") / nombre
-    # crea la carpeta si no existe
     carpeta.mkdir(parents=True, exist_ok=True)
 
     with (carpeta / f"{nombre}_salida.txt").open("w", encoding="utf-8") as archivo:
@@ -63,37 +83,40 @@ def ejecutar_pipeline(nombre_modelo, entrenar_modelo, predecir, ruta):
                 traceback.print_exc(file=archivo)
                 raise
 
-# esta función es casi igual a la vista en mlp.py, pero adaptada para modelos clásicos
-# esta generalizada para cualquier modelo clásico que siga la interfaz de entrenar y predecir
+
 def _entrenar_y_evaluar(ruta, carpeta, nombre, entrenar_modelo, predecir):
-    # carga los datos desde el archivo CSV
     x, y, columnas, actrices = cargar_datos(ruta, incluir_actores=True)
-    # separa los datos por actriz en entrenamiento, validación y prueba
     entrenamiento, validacion, prueba = separar_por_actriz(x, y, actrices)
 
-    # normaliza los datos usando StandardScaler
     escalador = StandardScaler()
     x_entrenamiento = escalador.fit_transform(x[entrenamiento])
     x_validacion = escalador.transform(x[validacion])
     x_prueba = escalador.transform(x[prueba])
 
-    # entrena el modelo con los datos de entrenamiento
     modelo = entrenar_modelo(x_entrenamiento, y[entrenamiento])
-    # predice y evalúa en el conjunto de validación
-    y_validacion = predecir(modelo, x_validacion)
-    print(f"\nExactitud en validación: {accuracy_score(y[validacion], y_validacion):.4f}")
 
-    # predice y evalúa en el conjunto de prueba
+    y_entrenamiento_pred = predecir(modelo, x_entrenamiento)
+    exactitud_entrenamiento = accuracy_score(y[entrenamiento], y_entrenamiento_pred)
+
+    y_validacion = predecir(modelo, x_validacion)
+    exactitud_validacion = accuracy_score(y[validacion], y_validacion)
+    macro_f1_validacion = f1_score(
+        y[validacion], y_validacion, average="macro", zero_division=0
+    )
+
+    print(f"\nExactitud en entrenamiento: {exactitud_entrenamiento:.4f}")
+    print(f"Exactitud en validación: {exactitud_validacion:.4f}")
+
     y_predicha = predecir(modelo, x_prueba)
     exactitud_prueba = accuracy_score(y[prueba], y_predicha)
     macro_f1_prueba = f1_score(
         y[prueba], y_predicha, average="macro", zero_division=0
     )
     print(f"Exactitud en prueba: {exactitud_prueba:.4f}")
-    # evalúa la clasificación y guarda la matriz de confusión
-    evaluar_clasificacion(y[prueba], y_predicha, carpeta / f"{nombre}_matriz_confusion.png")
+    evaluar_clasificacion(
+        y[prueba], y_predicha, carpeta / f"{nombre}_matriz_confusion.png"
+    )
 
-    # guarda el modelo y el escalador, y escribe los metadatos en un archivo JSON
     joblib.dump(modelo, carpeta / f"{nombre}.pkl")
     joblib.dump(escalador, carpeta / f"{nombre}_escalador.pkl")
     with (carpeta / f"{nombre}_metadatos.json").open("w", encoding="utf-8") as archivo:
@@ -113,15 +136,9 @@ def _entrenar_y_evaluar(ruta, carpeta, nombre, entrenar_modelo, predecir):
                 "actrices_prueba": sorted(
                     np.unique(actrices[prueba]).tolist()
                 ),
-                "exactitud_validacion": accuracy_score(
-                    y[validacion], y_validacion
-                ),
-                "macro_f1_validacion": f1_score(
-                    y[validacion],
-                    y_validacion,
-                    average="macro",
-                    zero_division=0,
-                ),
+                "exactitud_entrenamiento": exactitud_entrenamiento,
+                "exactitud_validacion": exactitud_validacion,
+                "macro_f1_validacion": macro_f1_validacion,
                 "exactitud_prueba": exactitud_prueba,
                 "macro_f1_prueba": macro_f1_prueba,
             },

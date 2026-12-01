@@ -29,7 +29,9 @@ RUN pip install --no-cache-dir \
     uvicorn \
     python-multipart
 
+COPY Caracteristicas.py /app/Caracteristicas.py
 COPY models /app/models
+COPY models_prueba /app/models_prueba
 COPY output_base /app/output_base
 COPY oraciones.txt /app/oraciones.txt
 COPY interfaz_bmw /app/interfaz_bmw

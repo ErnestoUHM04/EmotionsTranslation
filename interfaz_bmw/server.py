@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -13,9 +13,14 @@ import uvicorn
 
 from audio_features import extraer_caracteristicas_audio
 from model_registry import (
+    AUDIO_ESPANOL_DIR,
+    EMOCIONES_ESPANOL,
+    MODELS_DIR,
+    MODELS_ESPANOL_DIR,
     OUTPUT_BASE_DIR,
     RAVDESS_DIR,
     ModelRegistry,
+    list_espanol_samples,
     list_output_base_assets,
     list_ravdess_samples,
     read_oraciones,
@@ -24,7 +29,7 @@ from model_registry import (
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 IS_PRODUCTION = os.environ.get("PRODUCTION", "").lower() in {"1", "true", "yes"}
 
-app = FastAPI(title="BMW Purple Emotion Studio", version="1.0.0")
+app = FastAPI(title="BMW Purple Emotion Studio", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -32,26 +37,46 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-registry = ModelRegistry()
+registries: dict[str, ModelRegistry] = {
+    "espanol": ModelRegistry(MODELS_ESPANOL_DIR, corpus_key="espanol"),
+    "ravdess": ModelRegistry(MODELS_DIR, corpus_key="ravdess"),
+}
+
+
+def _get_registry(corpus: str = "espanol") -> ModelRegistry:
+    key = (corpus or "espanol").strip().lower()
+    if key not in registries:
+        raise HTTPException(status_code=400, detail=f"Corpus no soportado: {corpus}")
+    return registries[key]
 
 
 @app.get("/api/health")
 def health():
     return {
         "status": "ok",
-        "models_count": len(registry.list_models()),
+        "models_count_espanol": len(registries["espanol"].list_models()),
+        "models_count_ravdess": len(registries["ravdess"].list_models()),
+        "default_corpus": "espanol",
         "production": IS_PRODUCTION,
     }
 
 
 @app.get("/api/models")
-def get_models():
-    return {"models": registry.list_models()}
+def get_models(corpus: str = Query("espanol")):
+    reg = _get_registry(corpus)
+    return {"corpus": reg.corpus_key, "models": reg.list_models()}
 
 
 @app.get("/api/models/{model_id}/confusion-matrix")
-def get_confusion_matrix(model_id: str):
-    info = registry.get_model_info(model_id)
+def get_confusion_matrix(model_id: str, corpus: str = Query("espanol")):
+    reg = _get_registry(corpus)
+    info = reg.get_model_info(model_id)
+    if not info:
+        # Búsqueda de respaldo en el otro registro si se omitió el query param
+        for other in registries.values():
+            info = other.get_model_info(model_id)
+            if info:
+                break
     if not info or not info.get("confusion_matrix_path"):
         raise HTTPException(status_code=404, detail="Matriz de confusión no encontrada")
     return FileResponse(
@@ -61,12 +86,30 @@ def get_confusion_matrix(model_id: str):
     )
 
 
+@app.get("/api/espanol/samples")
+def get_espanol_samples():
+    if IS_PRODUCTION:
+        return {"samples": [], "enabled": False, "corpus": "espanol"}
+    samples = list_espanol_samples(limit_per_emotion=8)
+    return {"samples": samples, "enabled": len(samples) > 0, "corpus": "espanol"}
+
+
+@app.get("/api/espanol/audio/{sample_path:path}")
+def get_espanol_audio(sample_path: str):
+    if IS_PRODUCTION:
+        raise HTTPException(status_code=404, detail="Audios de prueba deshabilitados en producción")
+    target = (AUDIO_ESPANOL_DIR / sample_path).resolve()
+    if not str(target).startswith(str(AUDIO_ESPANOL_DIR.resolve())) or not target.exists():
+        raise HTTPException(status_code=404, detail="Audio en español no encontrado")
+    return FileResponse(target, media_type="audio/wav")
+
+
 @app.get("/api/ravdess/samples")
 def get_ravdess_samples():
     if IS_PRODUCTION:
-        return {"samples": [], "enabled": False}
+        return {"samples": [], "enabled": False, "corpus": "ravdess"}
     samples = list_ravdess_samples(limit_per_emotion=8)
-    return {"samples": samples, "enabled": len(samples) > 0}
+    return {"samples": samples, "enabled": len(samples) > 0, "corpus": "ravdess"}
 
 
 @app.get("/api/ravdess/audio/{sample_path:path}")
@@ -107,19 +150,22 @@ def _build_prediction_response(
     model_type: str,
     vector_type: str,
     compare_all: bool,
+    corpus: str = "espanol",
     extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    reg = _get_registry(corpus)
     features = extracted["features"]
     try:
-        model_id = registry.resolve_model_id(model_type, vector_type)
+        model_id = reg.resolve_model_id(model_type, vector_type)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
-    primary = registry.predict_with_model(model_id, features)
-    ensemble = registry.predict_ensemble(vector_type.upper(), features) if compare_all else None
+    primary = reg.predict_with_model(model_id, features)
+    ensemble = reg.predict_ensemble(vector_type.upper(), features) if compare_all else None
 
     payload: dict[str, Any] = {
         "source": source_name,
+        "corpus": reg.corpus_key,
         "primary": primary,
         "ensemble": ensemble,
         "audio": {
@@ -154,6 +200,7 @@ def predict_audio(
     model_type: str = Form("CNN"),
     vector_type: str = Form("ALL"),
     compare_all: bool = Form(True),
+    corpus: str = Form("espanol"),
 ):
     suffix = Path(file.filename or "audio.wav").suffix or ".wav"
     tmp_path = None
@@ -170,6 +217,7 @@ def predict_audio(
                 model_type,
                 vector_type,
                 compare_all,
+                corpus=corpus,
             )
         )
     except HTTPException:
@@ -182,6 +230,44 @@ def predict_audio(
                 os.remove(tmp_path)
             except OSError:
                 pass
+
+
+@app.post("/api/predict-espanol")
+def predict_espanol(
+    sample_id: str = Form(...),
+    model_type: str = Form("CNN"),
+    vector_type: str = Form("ALL"),
+    compare_all: bool = Form(True),
+):
+    if IS_PRODUCTION:
+        raise HTTPException(status_code=404, detail="Audios de prueba deshabilitados en producción")
+    target = (AUDIO_ESPANOL_DIR / sample_id).resolve()
+    if not str(target).startswith(str(AUDIO_ESPANOL_DIR.resolve())) or not target.exists():
+        raise HTTPException(status_code=404, detail="Muestra en español no encontrada")
+
+    try:
+        extracted = extraer_caracteristicas_audio(str(target))
+        partes = target.stem.split("_")
+        real_emotion = EMOCIONES_ESPANOL.get(partes[1] if len(partes) > 1 else "", "Desconocida")
+        return JSONResponse(
+            _build_prediction_response(
+                target.name,
+                extracted,
+                model_type,
+                vector_type,
+                compare_all,
+                corpus="espanol",
+                extra={
+                    "sample_id": sample_id,
+                    "audio_url": f"/api/espanol/audio/{sample_id}",
+                    "real_emotion": real_emotion,
+                },
+            )
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Error analizando muestra en español: {exc}")
 
 
 @app.post("/api/predict-ravdess")
@@ -210,6 +296,7 @@ def predict_ravdess(
                 model_type,
                 vector_type,
                 compare_all,
+                corpus="ravdess",
                 extra={
                     "sample_id": sample_id,
                     "audio_url": f"/api/ravdess/audio/{sample_id}",

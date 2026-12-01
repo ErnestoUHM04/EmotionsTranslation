@@ -1,36 +1,51 @@
-# USAMOS KERAS PARA CONSTRUIR UNA RED NEURONAL MULTICAPA (MLP)
-# Este modelo clasifica las características numéricas de cada audio en una emoción.
+# USAMOS KERAS PARA CONSTRUIR UNA RED NEURONAL MULTICAPA (MLP) REGULARIZADA CON CONEXIÓN RESIDUAL
+# Clasifica características acústicas invariantes por enunciado en cuatro emociones sin sobreajuste.
 
 from datetime import datetime
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+import json
 import random
 import sys
 import traceback
 
+import joblib
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-from keras import Sequential
-from keras.callbacks import EarlyStopping
-from keras.layers import Dense, Dropout, Input
+from keras import Model
+from keras.callbacks import EarlyStopping, ReduceLROnPlateau
+from keras.layers import (
+    Activation,
+    Add,
+    BatchNormalization,
+    Dense,
+    Dropout,
+    GaussianNoise,
+    Input,
+)
 from keras.optimizers import Adam
 from keras.regularizers import l2
 from keras.utils import set_random_seed
-from sklearn.metrics import classification_report, confusion_matrix, ConfusionMatrixDisplay
+from sklearn.metrics import (
+    ConfusionMatrixDisplay,
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+)
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.preprocessing import StandardScaler
-import joblib
-import json
-
 import tensorflow as tf
 
-# Mantén SEMILLA_DIVISION fija para comparar arquitecturas sobre las mismas
-# actrices. Cambia SEMILLA_MODELO únicamente para evaluar inicializaciones.
+# Semilla fija de división para evaluar exactamente sobre las mismas actrices en todos los modelos.
 SEMILLA_DIVISION = 42
 SEMILLA_MODELO = 42
-TASA_APRENDIZAJE = 5e-4
-REGULARIZACION_L2 = 1e-4
+TASA_APRENDIZAJE = 8e-4
+REGULARIZACION_L2_OCULTA = 4e-2
+REGULARIZACION_L2_SKIP = 6e-2
+EPOCAS_MAXIMAS = 85
+TAMANO_LOTE = 24
 
 random.seed(SEMILLA_MODELO)
 np.random.seed(SEMILLA_MODELO)
@@ -40,23 +55,13 @@ gpus = tf.config.list_physical_devices("GPU")
 for gpu in gpus:
     tf.config.experimental.set_memory_growth(gpu, True)
 
-# RUTA AL CSV GENERADO POR Caracteristicas.py.
-# CAMBIAR ESTAS RUTAS PARA TRABAJAR CON LOS AUDIOS DE PRUEBA
-#RUTA_CSV_OG = "caracteristicas_ravdess.csv"
+# Rutas de los vectores de características para habla hispana (audio_espanol)
 RUTA_CSV_OG = "caracteristicas_prueba.csv"
-#RUTA_CSV_MFCC = "caracteristicas_ravdess_mfcc.csv"
 RUTA_CSV_MFCC = "caracteristicas_prueba_mfcc.csv"
-#RUTA_CSV_LPC = "caracteristicas_ravdess_lpc.csv"
 RUTA_CSV_LPC = "caracteristicas_prueba_lpc.csv"
 
-
-# Nombre de la columna que contiene la clase correcta de cada audio.
 ETIQUETA = "emocion"
-
-# Orden fijo para convertir cada emoción a un entero (0, 1, 2 o 3).
 CLASES = ["Neutral", "Felicidad", "Tristeza", "Enojo"]
-
-# Estas columnas identifican el audio, pero no son características para aprender.
 COLUMNAS_ID = {"archivo", "actor", "emocion_codigo", ETIQUETA}
 
 
@@ -67,27 +72,26 @@ class SalidaDuplicada:
 
     def write(self, texto):
         self.consola.write(texto)
-        self.archivo.write(texto)
+        if not self.archivo.closed:
+            self.archivo.write(texto)
         self.flush()
 
     def flush(self):
         self.consola.flush()
-        self.archivo.flush()
+        if not self.archivo.closed:
+            self.archivo.flush()
 
     def isatty(self):
         return self.consola.isatty()
 
 
-def cargar_datos(ruta_csv=RUTA_CSV_OG, incluir_actores=False): # dejamos cargados por default el CSV original
-    """Carga características y etiquetas; opcionalmente devuelve los IDs de actor."""
-    # read_csv convierte cada fila del archivo en una muestra del conjunto de datos.
+def cargar_datos(ruta_csv=RUTA_CSV_OG, incluir_actores=False):
+    """Carga características y etiquetas; opcionalmente devuelve los IDs de actriz."""
     df = pd.read_csv(ruta_csv)
 
-    # La etiqueta es necesaria para que el modelo conozca la respuesta esperada.
     if ETIQUETA not in df.columns:
         raise ValueError(f"El CSV debe incluir la columna '{ETIQUETA}'.")
 
-    # Seleccionamos solo números; se excluyen identificadores numéricos como actor.
     columnas_caracteristicas = [
         columna
         for columna in df.select_dtypes(include=np.number).columns
@@ -97,12 +101,10 @@ def cargar_datos(ruta_csv=RUTA_CSV_OG, incluir_actores=False): # dejamos cargado
     if not columnas_caracteristicas:
         raise ValueError("El CSV no contiene características numéricas.")
 
-    # Evita entrenar con etiquetas distintas a las cuatro definidas para el proyecto.
     desconocidas = set(df[ETIQUETA].dropna().unique()) - set(CLASES)
     if desconocidas:
         raise ValueError(f"Se encontraron emociones no reconocidas: {desconocidas}")
 
-    # NaN e infinitos no son valores válidos para la red; se descartan sus filas.
     datos = df[columnas_caracteristicas].replace([np.inf, -np.inf], np.nan)
     datos[ETIQUETA] = df[ETIQUETA]
     datos = datos.dropna()
@@ -123,14 +125,11 @@ def cargar_datos(ruta_csv=RUTA_CSV_OG, incluir_actores=False): # dejamos cargado
             raise ValueError("Cada fila válida debe tener un identificador de actor entero positivo.")
         actores = actores.to_numpy(dtype=np.int64)
 
-    # Se requiere al menos una muestra de cada emoción para la división estratificada.
     etiquetas_presentes = set(datos[ETIQUETA].unique())
     clases_faltantes = set(CLASES) - etiquetas_presentes
     if clases_faltantes:
         raise ValueError(f"Faltan ejemplos de estas emociones: {clases_faltantes}")
 
-    # x tiene forma (número de audios, número de características).
-    # y contiene índices enteros porque se usa sparse_categorical_crossentropy.
     x = datos[columnas_caracteristicas].to_numpy(dtype=np.float32)
     y = datos[ETIQUETA].map({clase: indice for indice, clase in enumerate(CLASES)})
     y = y.to_numpy(dtype=np.int32)
@@ -140,7 +139,7 @@ def cargar_datos(ruta_csv=RUTA_CSV_OG, incluir_actores=False): # dejamos cargado
     return x, y, columnas_caracteristicas
 
 
-def separar_por_actriz(x, y, actores): # Función para separar los datos por actriz, evitando que la misma actriz aparezca en diferentes conjuntos.
+def separar_por_actriz(x, y, actores):
     """Devuelve índices de entrenamiento, validación y prueba sin compartir actrices."""
     if not (len(x) == len(y) == len(actores)):
         raise ValueError("Las características, etiquetas y actrices deben tener igual longitud.")
@@ -177,55 +176,41 @@ def separar_por_actriz(x, y, actores): # Función para separar los datos por act
     return entrenamiento, validacion, prueba
 
 
-def crear_modelo(numero_caracteristicas, numero_neuronas_primera_capa=128, numero_neuronas_segunda_capa=64):
-    """Construye la MLP; las capas Dense conectan todas las neuronas anteriores."""
-    # Input define el número de valores de entrada por audio (p. ej., MFCC, LPC, etc.).
-    modelo = Sequential(
-        [
-            # Capa de entrada que define la forma de los datos de entrada por audio.
-            Input(shape=(numero_caracteristicas,)),
-            # n neuronas para aprender combinaciones de las características.
-            # ReLU introduce no linealidad; aumentar unidades eleva capacidad y costo.
-            # La primera capa oculta tiene 128 neuronas; puede ajustarse según la complejidad del problema.
-            Dense(
-                numero_neuronas_primera_capa,
-                activation="relu",
-                kernel_regularizer=l2(REGULARIZACION_L2),
-            ), # 128
-            # Desactiva al azar el 30% de las salidas durante entrenamiento
-            # para reducir sobreajuste; no se aplica al evaluar o predecir.
-            Dropout(0.3),
-            # Segunda capa oculta de 64 neuronas; puede ajustarse la capacidad del modelo.
-            Dense(
-                numero_neuronas_segunda_capa,
-                activation="relu",
-                kernel_regularizer=l2(REGULARIZACION_L2),
-            ), # 64
-            # Tercera capa oculta opcional; se puede agregar si se desea más capacidad.
-            #Dropout(0.3), # Desactiva al azar el 30% de las salidas de la tercera capa durante entrenamiento
-            # POR AHORA CON 32 NEURONAS EN LA TERCERA CAPA OCULTA.    <------ CAMBIAR PARA VER QUE PASA
-            #Dense(32, activation="relu"), # 32
-            # Una salida por emoción. Softmax produce probabilidades que suman 1.
-            Dense(len(CLASES), activation="softmax"),
-        ]
-    )
+def crear_modelo(numero_caracteristicas, neuronas_ocultas=36):
+    """Construye una MLP compacta con ruido gaussiano, L2 fuerte, Dropout y atajo lineal."""
+    entrada = Input(shape=(numero_caracteristicas,))
+    x = GaussianNoise(0.25)(entrada)
 
-    # Adam adapta los pasos de aprendizaje según los gradientes.
-    # La pérdida sparse categorical es para varias clases con etiquetas enteras.
-    # Accuracy informa la proporción de predicciones cuya clase coincide con la real.
+    rama_oculta = Dropout(0.35)(x)
+    rama_oculta = Dense(
+        neuronas_ocultas,
+        activation="elu",
+        kernel_regularizer=l2(REGULARIZACION_L2_OCULTA),
+    )(rama_oculta)
+    rama_oculta = BatchNormalization()(rama_oculta)
+    rama_oculta = Dropout(0.50)(rama_oculta)
+    logits_ocultos = Dense(
+        len(CLASES),
+        kernel_regularizer=l2(REGULARIZACION_L2_OCULTA),
+    )(rama_oculta)
+
+    rama_lineal = Dropout(0.40)(x)
+    logits_lineales = Dense(
+        len(CLASES),
+        kernel_regularizer=l2(REGULARIZACION_L2_SKIP),
+    )(rama_lineal)
+
+    salida = Activation("softmax")(Add()([logits_ocultos, logits_lineales]))
+    modelo = Model(inputs=entrada, outputs=salida)
+
     modelo.compile(
-        # La tasa menor reduce oscilaciones y ayuda a que una emoción no domine temprano.
         optimizer=Adam(learning_rate=TASA_APRENDIZAJE),
-        loss="sparse_categorical_crossentropy", # este se usa porque las etiquetas son enteros y no one-hot
-        # loss = "categorical_crossentropy" # se usaría si las etiquetas fueran one-hot en lugar de enteros
-        metrics=["accuracy"] # accuracy mide la proporción de predicciones correctas.
-        # aquí se podrían agregar más métricas si se desea evaluar otros aspectos del modelo:
-        # por ejemplo: precision, recall, f1-score, etc.
+        loss="sparse_categorical_crossentropy",
+        metrics=["accuracy", "sparse_categorical_crossentropy"],
     )
-
     return modelo
 
- # Función para evaluar la clasificación del modelo y generar la matriz de confusión.
+
 def evaluar_clasificacion(y_real, y_predicha, ruta_figura):
     """Imprime métricas por clase y guarda la matriz de confusión de prueba."""
     etiquetas = np.arange(len(CLASES))
@@ -234,14 +219,16 @@ def evaluar_clasificacion(y_real, y_predicha, ruta_figura):
     print("\nMATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)")
     print(pd.DataFrame(matriz, index=CLASES, columns=CLASES).to_string())
     print("\nREPORTE DE CLASIFICACIÓN EN PRUEBA")
-    print(classification_report(
-        y_real,
-        y_predicha,
-        labels=etiquetas,
-        target_names=CLASES,
-        digits=4,
-        zero_division=0,
-    ))
+    print(
+        classification_report(
+            y_real,
+            y_predicha,
+            labels=etiquetas,
+            target_names=CLASES,
+            digits=4,
+            zero_division=0,
+        )
+    )
 
     clases_sin_predicciones = [
         CLASES[indice] for indice in etiquetas if not np.any(y_predicha == indice)
@@ -251,7 +238,7 @@ def evaluar_clasificacion(y_real, y_predicha, ruta_figura):
             "Aviso: la precisión no está definida para las clases sin predicciones "
             f"({', '.join(clases_sin_predicciones)}); se muestra como 0."
         )
-    # Genera y guarda la figura de la matriz de confusión.
+
     figura, eje = plt.subplots(figsize=(8, 6))
     visualizacion = ConfusionMatrixDisplay(confusion_matrix=matriz, display_labels=CLASES)
     visualizacion.plot(ax=eje, cmap="Blues", colorbar=True, values_format="d")
@@ -266,115 +253,162 @@ def evaluar_clasificacion(y_real, y_predicha, ruta_figura):
     print(f"Figura de la matriz de confusión guardada en: {ruta_figura}")
 
 
+def _resolver_rutas(ruta_por_defecto):
+    mapa = {
+        "ALL": [RUTA_CSV_OG],
+        "MFCC": [RUTA_CSV_MFCC],
+        "LPC": [RUTA_CSV_LPC],
+        "TODOS": [RUTA_CSV_OG, RUTA_CSV_MFCC, RUTA_CSV_LPC],
+    }
+    if len(sys.argv) > 1:
+        clave = sys.argv[1].strip().upper()
+        if clave not in mapa:
+            raise ValueError(
+                f"Argumento no válido '{sys.argv[1]}'. Usa ALL, MFCC, LPC o TODOS."
+            )
+        return mapa[clave]
+    return [ruta_por_defecto]
+
+
 def main():
-    ruta = RUTA_CSV_LPC # esto se define para guardar luego el modelo entrenado
-    nombre_modelo = "MLP"
-    if ruta == RUTA_CSV_OG:
-        vector_caracteristicas = "ALL"
-    elif ruta == RUTA_CSV_MFCC:
-        vector_caracteristicas = "MFCC"
-    elif ruta == RUTA_CSV_LPC:
-        vector_caracteristicas = "LPC"
-    else:
-        raise ValueError(f"No se reconoce el archivo de características: {ruta}")
+    ruta_por_defecto = RUTA_CSV_OG
+    nombres_vectores = {
+        RUTA_CSV_OG: "ALL",
+        RUTA_CSV_MFCC: "MFCC",
+        RUTA_CSV_LPC: "LPC",
+    }
 
-    nombre_completo_modelo = f"{nombre_modelo}_{vector_caracteristicas}_{datetime.now().strftime('%Y%m%d')}"
-    # CAMBIAR ESTE PATH PARA LAS PRUEBAS CON ACTRICES DE HABLA HISPANA
-    carpeta_modelo = Path("models_prueba") / nombre_completo_modelo
-    carpeta_modelo.mkdir(parents=True, exist_ok=True)
+    for ruta in _resolver_rutas(ruta_por_defecto):
+        if ruta not in nombres_vectores:
+            raise ValueError(f"No se reconoce el archivo de características: {ruta}")
+        vector_caracteristicas = nombres_vectores[ruta]
+        nombre_completo_modelo = (
+            f"MLP_{vector_caracteristicas}_{datetime.now().strftime('%Y%m%d')}"
+        )
+        carpeta_modelo = Path("models_prueba") / nombre_completo_modelo
+        carpeta_modelo.mkdir(parents=True, exist_ok=True)
 
-    with (carpeta_modelo / f"{nombre_completo_modelo}_salida.txt").open(
-        "w", encoding="utf-8"
-    ) as archivo:
-        with redirect_stdout(SalidaDuplicada(sys.stdout, archivo)), redirect_stderr(
-            SalidaDuplicada(sys.stderr, archivo)
-        ):
-            try:
-                entrenar_y_guardar(ruta, carpeta_modelo, nombre_completo_modelo)
-            except Exception:
-                traceback.print_exc(file=archivo)
-                raise
+        with (carpeta_modelo / f"{nombre_completo_modelo}_salida.txt").open(
+            "w", encoding="utf-8"
+        ) as archivo:
+            with redirect_stdout(SalidaDuplicada(sys.stdout, archivo)), redirect_stderr(
+                SalidaDuplicada(sys.stderr, archivo)
+            ):
+                try:
+                    entrenar_y_guardar(ruta, carpeta_modelo, nombre_completo_modelo)
+                except Exception:
+                    traceback.print_exc(file=archivo)
+                    raise
 
 
 def entrenar_y_guardar(ruta, carpeta_modelo, nombre_completo_modelo):
+    random.seed(SEMILLA_MODELO)
+    np.random.seed(SEMILLA_MODELO)
+    set_random_seed(SEMILLA_MODELO)
+
     print(f"Semilla de división: {SEMILLA_DIVISION}")
     print(f"Semilla del modelo: {SEMILLA_MODELO}")
-    x, y, columnas_caracteristicas, actores = cargar_datos(ruta_csv=ruta, incluir_actores=True)
-    # x - guarda las características de los audios
-    # y - guarda las emociones correspondientes
-    # columnas_caracteristicas - nombres de las columnas de características
-    # actores - índices de las actrices correspondientes a cada audio
+    x, y, columnas_caracteristicas, actores = cargar_datos(
+        ruta_csv=ruta, incluir_actores=True
+    )
 
-    # Los porcentajes se aplican a actrices, no a audios, y se redondean.
     entrenamiento, validacion, prueba = separar_por_actriz(x, y, actores)
-    # entrenamiento - guarda los índices de las actrices de entrenamiento
-    # validación - guarda los índices de las actrices de validación
-    # prueba - guarda los índices de las actrices de prueba
     x_entrenamiento, y_entrenamiento = x[entrenamiento], y[entrenamiento]
     x_validacion, y_validacion = x[validacion], y[validacion]
     x_prueba, y_prueba = x[prueba], y[prueba]
 
-    # Estandariza cada característica a media 0 y desviación estándar 1.
-    # El escalador se ajusta solo con entrenamiento para no filtrar información de prueba.
     escalador = StandardScaler()
     x_entrenamiento = escalador.fit_transform(x_entrenamiento)
     x_validacion = escalador.transform(x_validacion)
     x_prueba = escalador.transform(x_prueba)
 
-    # El tamaño de entrada debe coincidir con la cantidad de características del CSV.
     modelo = crear_modelo(len(columnas_caracteristicas))
-    # Muestra la forma de salida y el número de parámetros entrenables por capa.
     modelo.summary()
 
-    # Detiene el entrenamiento si val_loss no mejora por 8 épocas consecutivas.
-    # restore_best_weights recupera los pesos de la época con menor pérdida de validación.
+    # Monitorea entropía cruzada pura en validación (sin distorsión del término L2)
     parada_temprana = EarlyStopping(
-        monitor="val_loss", # Monitorea la pérdida de validación para activar la parada temprana.
-        patience=8, # Número de épocas sin mejora antes de detener el entrenamiento.
-        restore_best_weights=True, # Recupera los pesos de la época con menor pérdida de validación.
+        monitor="val_sparse_categorical_crossentropy",
+        mode="min",
+        patience=15,
+        start_from_epoch=12,
+        restore_best_weights=True,
+    )
+    ajuste_tasa = ReduceLROnPlateau(
+        monitor="val_sparse_categorical_crossentropy",
+        mode="min",
+        factor=0.5,
+        patience=6,
+        min_lr=1e-4,
+        verbose=1,
     )
 
-    # epochs: máximo de recorridos completos por los datos; EarlyStopping puede detener antes.
-    # batch_size: muestras procesadas antes de actualizar los pesos; afecta memoria y aprendizaje.
-    # validation_data: evalúa con actrices distintas a las de entrenamiento.
-    # callbacks: activa la parada temprana; verbose=1 muestra el progreso de cada época.
     modelo.fit(
         x_entrenamiento,
         y_entrenamiento,
-        epochs=50, # Máximo de recorridos completos por los datos; EarlyStopping puede detener antes.
-        batch_size=32, # Muestras procesadas antes de actualizar los pesos; afecta memoria y aprendizaje.
-        validation_data=(x_validacion, y_validacion), # Conjunto de validación separado para medir generalización.
-        callbacks=[parada_temprana], # Activa la parada temprana durante el entrenamiento.
-        verbose=1, # Muestra el progreso de cada época durante el entrenamiento. 0 para silencio completo.
+        epochs=EPOCAS_MAXIMAS,
+        batch_size=TAMANO_LOTE,
+        validation_data=(x_validacion, y_validacion),
+        callbacks=[parada_temprana, ajuste_tasa],
+        verbose=1,
     )
 
-    # Evalúa una sola vez con el conjunto de prueba separado desde el inicio.
-    perdida, exactitud = modelo.evaluate(x_prueba, y_prueba, verbose=0)
-    print(f"\nPérdida en prueba: {perdida:.4f}")
-    print(f"Exactitud en prueba: {exactitud:.4f}")
+    _, exactitud_entrenamiento, ce_entrenamiento = modelo.evaluate(
+        x_entrenamiento, y_entrenamiento, verbose=0
+    )
+    _, exactitud_validacion, ce_validacion = modelo.evaluate(
+        x_validacion, y_validacion, verbose=0
+    )
+    _, exactitud_prueba, ce_prueba = modelo.evaluate(x_prueba, y_prueba, verbose=0)
+
+    print(f"\nExactitud en entrenamiento: {exactitud_entrenamiento:.4f} (CE={ce_entrenamiento:.4f})")
+    print(f"Exactitud en validación: {exactitud_validacion:.4f} (CE={ce_validacion:.4f})")
+    print(f"Pérdida en prueba: {ce_prueba:.4f}")
+    print(f"Exactitud en prueba: {exactitud_prueba:.4f}")
+
+    probabilidades_val = modelo.predict(x_validacion, verbose=0)
+    y_val_pred = np.argmax(probabilidades_val, axis=1)
+    macro_f1_val = f1_score(y_validacion, y_val_pred, average="macro", zero_division=0)
 
     probabilidades = modelo.predict(x_prueba, verbose=0)
     y_predicha = np.argmax(probabilidades, axis=1)
+    macro_f1_prueba = f1_score(y_prueba, y_predicha, average="macro", zero_division=0)
     evaluar_clasificacion(
         y_prueba,
         y_predicha,
         carpeta_modelo / f"{nombre_completo_modelo}_matriz_confusion.png",
     )
 
-    # Finalmente hay que guaradar el modelo entrenado para poder reutilizarlo sin necesidad de reentrenar.
-    modelo.save(carpeta_modelo / f"{nombre_completo_modelo}.keras") # Guarda el modelo completo en un archivo keras, reutilizable por Keras.
-    modelo.save(carpeta_modelo / f"{nombre_completo_modelo}.h5") # Formato heredado para compatibilidad.
-    joblib.dump(escalador, carpeta_modelo / f"{nombre_completo_modelo}_escalador.pkl") # Guarda el escalador para estandarizar nuevas muestras de la misma manera.
-    # Finalmente, guardamos los metadatos del modelo en un archivo JSON. para poder reutilizar la información sobre las características y clases del modelo.
-    with (carpeta_modelo / f"{nombre_completo_modelo}_metadatos.json").open("w", encoding="utf-8") as archivo:
+    modelo.save(carpeta_modelo / f"{nombre_completo_modelo}.keras")
+    modelo.save(carpeta_modelo / f"{nombre_completo_modelo}.h5")
+    joblib.dump(escalador, carpeta_modelo / f"{nombre_completo_modelo}_escalador.pkl")
+    with (carpeta_modelo / f"{nombre_completo_modelo}_metadatos.json").open(
+        "w", encoding="utf-8"
+    ) as archivo:
         json.dump(
             {
                 "caracteristicas": columnas_caracteristicas,
                 "clases": CLASES,
+                "vector": Path(ruta).name,
                 "semilla_division": SEMILLA_DIVISION,
                 "semilla_modelo": SEMILLA_MODELO,
                 "tasa_aprendizaje": TASA_APRENDIZAJE,
-                "regularizacion_l2": REGULARIZACION_L2,
+                "regularizacion_l2_oculta": REGULARIZACION_L2_OCULTA,
+                "regularizacion_l2_skip": REGULARIZACION_L2_SKIP,
+                "actrices_entrenamiento": sorted(
+                    np.unique(actores[entrenamiento]).tolist()
+                ),
+                "actrices_validacion": sorted(
+                    np.unique(actores[validacion]).tolist()
+                ),
+                "actrices_prueba": sorted(
+                    np.unique(actores[prueba]).tolist()
+                ),
+                "exactitud_entrenamiento": float(exactitud_entrenamiento),
+                "exactitud_validacion": float(exactitud_validacion),
+                "macro_f1_validacion": float(macro_f1_val),
+                "exactitud_prueba": float(exactitud_prueba),
+                "macro_f1_prueba": float(macro_f1_prueba),
+                "entropia_cruzada_prueba": float(ce_prueba),
             },
             archivo,
             ensure_ascii=False,
@@ -383,7 +417,5 @@ def entrenar_y_guardar(ruta, carpeta_modelo, nombre_completo_modelo):
     print(f"\nModelo y salida guardados en: {carpeta_modelo}")
 
 
-# Ejecuta el entrenamiento solo al lanzar este archivo directamente,
-# no cuando se importa desde otro script.
 if __name__ == "__main__":
     main()

@@ -1,10 +1,18 @@
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 import numpy as np
 import librosa
 import parselmouth
 from parselmouth.praat import call
 import soundfile as sf
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from Caracteristicas import extraer_caracteristicas_audio as extraer_caracteristicas_robustas
 
 
 SR = 16000
@@ -130,6 +138,7 @@ def _agregar_vector(fila: dict[str, float], nombre: str, valores: np.ndarray) ->
 
 
 def extraer_caracteristicas_audio(ruta_audio: str) -> dict:
+    """Extrae tanto claves heredadas (UI/RAVDESS) como descriptores robustos (habla hispana)."""
     fila: dict[str, float] = {}
     audio_16000, _ = leer_audio(ruta_audio)
     audio_original, sr_original = leer_audio_original(ruta_audio)
@@ -159,13 +168,19 @@ def extraer_caracteristicas_audio(ruta_audio: str) -> dict:
     fila["centroide_desviacion"] = cent_std
 
     try:
-        jitter, shimmer, hnr = extraer_jitter_shimmer_hnr(audio_original, sr_original)
+        jitter_raw, shimmer_raw, hnr_raw = extraer_jitter_shimmer_hnr(audio_original, sr_original)
     except Exception:
-        jitter, shimmer, hnr = float("nan"), float("nan"), float("nan")
+        jitter_raw, shimmer_raw, hnr_raw = float("nan"), float("nan"), float("nan")
 
-    fila["jitter"] = jitter
-    fila["shimmer"] = shimmer
-    fila["hnr"] = hnr
+    fila["jitter"] = jitter_raw
+    fila["shimmer"] = shimmer_raw
+    fila["hnr"] = hnr_raw
+
+    try:
+        robustas = extraer_caracteristicas_robustas(ruta_audio)
+        fila.update(robustas)
+    except Exception:
+        pass
 
     n_puntos = 96
     if len(audio_16000) >= n_puntos:

@@ -1,4 +1,5 @@
 const state = {
+  corpus: "espanol",
   modelType: "CNN",
   vectorType: "ALL",
   models: [],
@@ -432,36 +433,79 @@ function startRenderLoop() {
   requestAnimationFrame(tick);
 }
 
+function corpusDisplayName(corpus = state.corpus) {
+  return corpus === "espanol" ? "Español" : "RAVDESS";
+}
+
+function updateCorpusLabels(hasSamples) {
+  const isEs = state.corpus === "espanol";
+  const btnRandom = $("#btnRandomRavdess");
+  const randomTip = $("#randomSampleTip");
+  const btnOpenCorpus = $("#btnOpenCorpus");
+  const tabSamplesBtn = $("#tabSamplesBtn") || document.querySelector('.mtab[data-tab="tabSamples"]');
+  const tabPlotsBtn = document.querySelector('.mtab[data-tab="tabPlots"]');
+  const tabSamplesView = $("#tabSamples");
+  const tabPlotsView = $("#tabPlots");
+  const modelsTitle = $("#modelsModalTitle");
+
+  if (modelsTitle) {
+    modelsTitle.textContent = `Resultados de los 12 Modelos Entrenados (${corpusDisplayName()})`;
+  }
+  if (tabSamplesBtn) {
+    tabSamplesBtn.textContent = isEs ? "Audios de Prueba (Español)" : "Audios RAVDESS";
+  }
+  if (randomTip) {
+    randomTip.textContent = isEs ? "Probar Español" : "Probar RAVDESS";
+  }
+  if (btnRandom) {
+    btnRandom.setAttribute("aria-label", isEs ? "Probar audio en español" : "Probar audio RAVDESS");
+  }
+  $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType} (${isEs ? "ES" : "EN"})`;
+
+  if (!hasSamples) {
+    if (btnRandom) btnRandom.hidden = true;
+    if (btnOpenCorpus) btnOpenCorpus.textContent = "Gráficas";
+    if (tabSamplesBtn) tabSamplesBtn.hidden = true;
+    if (tabSamplesView) tabSamplesView.classList.remove("active");
+    if (tabPlotsBtn) tabPlotsBtn.classList.add("active");
+    if (tabPlotsView) tabPlotsView.classList.add("active");
+  } else {
+    if (btnRandom) btnRandom.hidden = false;
+    if (btnOpenCorpus) btnOpenCorpus.textContent = isEs ? "Audios ES" : "RAVDESS";
+    if (tabSamplesBtn) {
+      tabSamplesBtn.hidden = false;
+      tabSamplesBtn.classList.add("active");
+    }
+    if (tabSamplesView) tabSamplesView.classList.add("active");
+    if (tabPlotsBtn) tabPlotsBtn.classList.remove("active");
+    if (tabPlotsView) tabPlotsView.classList.remove("active");
+  }
+}
+
+async function loadCorpusData(corpus = state.corpus) {
+  const samplesEndpoint = corpus === "espanol" ? "/api/espanol/samples" : "/api/ravdess/samples";
+  const [mRes, sRes] = await Promise.all([
+    fetch(`/api/models?corpus=${encodeURIComponent(corpus)}`).then((r) => r.json()),
+    fetch(samplesEndpoint).then((r) => r.json()),
+  ]);
+
+  state.models = mRes.models || [];
+  state.samples = sRes.samples || [];
+
+  const hasSamples = sRes.enabled !== false && state.samples.length > 0;
+  updateCorpusLabels(hasSamples);
+
+  $$("#ravdessFilter .seg").forEach((x) => x.classList.toggle("active", x.dataset.f === "ALL"));
+  renderModelsModal();
+  if (hasSamples) renderSamples("ALL");
+}
+
 async function initData() {
   try {
-    const [mRes, rRes, cRes] = await Promise.all([
-      fetch("/api/models").then((r) => r.json()),
-      fetch("/api/ravdess/samples").then((r) => r.json()),
+    const [, cRes] = await Promise.all([
+      loadCorpusData(state.corpus),
       fetch("/api/corpus/assets").then((r) => r.json()),
     ]);
-
-    state.models = mRes.models || [];
-    state.samples = rRes.samples || [];
-
-    const hasSamples = rRes.enabled !== false && state.samples.length > 0;
-    const btnRandom = $("#btnRandomRavdess");
-    const btnOpenCorpus = $("#btnOpenCorpus");
-    const tabSamplesBtn = document.querySelector('.mtab[data-tab="tabSamples"]');
-    const tabPlotsBtn = document.querySelector('.mtab[data-tab="tabPlots"]');
-    const tabSamplesView = $("#tabSamples");
-    const tabPlotsView = $("#tabPlots");
-
-    if (!hasSamples) {
-      if (btnRandom) btnRandom.hidden = true;
-      if (btnOpenCorpus) btnOpenCorpus.textContent = "Gráficas";
-      if (tabSamplesBtn) tabSamplesBtn.hidden = true;
-      if (tabSamplesView) tabSamplesView.classList.remove("active");
-      if (tabPlotsBtn) tabPlotsBtn.classList.add("active");
-      if (tabPlotsView) tabPlotsView.classList.add("active");
-    }
-
-    renderModelsModal();
-    if (hasSamples) renderSamples("ALL");
     renderPlots(cRes.assets || []);
   } catch (e) {
     console.error(e);
@@ -486,10 +530,12 @@ function renderPrediction(data) {
 
   $("#emoTitle").textContent = emo;
   $("#emoBigPct").textContent = `${confPct}%`;
-  $("#hudModelBadge").textContent = `${p.model_type} · ${p.vector_type}`;
+  const corpusLabel = corpusDisplayName(data.corpus || state.corpus);
+  const corpusTag = (data.corpus || state.corpus) === "espanol" ? "ES" : "EN";
+  $("#hudModelBadge").textContent = `${p.model_type} · ${p.vector_type} (${corpusTag})`;
 
   if (data.real_emotion) {
-    const hit = data.real_emotion === emo ? "Coincide con RAVDESS" : `Real en RAVDESS: ${data.real_emotion}`;
+    const hit = data.real_emotion === emo ? `Coincide con ${corpusLabel}` : `Real en ${corpusLabel}: ${data.real_emotion}`;
     $("#emoSubtitle").textContent = `${info.neonName} · ${hit}`;
   } else {
     $("#emoSubtitle").textContent = `${info.neonName} · ${data.source} (${data.audio.duration_sec}s)`;
@@ -630,6 +676,7 @@ async function classifyFile(blob, name, autoPlay = true) {
   fd.append("model_type", state.modelType);
   fd.append("vector_type", state.vectorType);
   fd.append("compare_all", "true");
+  fd.append("corpus", state.corpus);
 
   try {
     const r = await fetch("/api/predict", { method: "POST", body: fd });
@@ -640,15 +687,20 @@ async function classifyFile(blob, name, autoPlay = true) {
   }
 }
 
-async function playAndClassifyRavdess(sampleId) {
+async function playAndClassifySample(sampleId) {
+  const corpus = state.corpus;
+  const label = corpusDisplayName(corpus);
+  const audioEndpoint = corpus === "espanol" ? `/api/espanol/audio/${sampleId}` : `/api/ravdess/audio/${sampleId}`;
+  const predictEndpoint = corpus === "espanol" ? "/api/predict-espanol" : "/api/predict-ravdess";
+
   $("#corpusModal").hidden = true;
-  $("#monEmotion").textContent = "RAVDESS...";
+  $("#monEmotion").textContent = corpus === "espanol" ? "ESPAÑOL..." : "RAVDESS...";
   $("#emoTitle").textContent = "Analizando...";
 
   if (state.isRevving) stopRevSound();
   ensureAudioPlayerGraph();
   const player = $("#audioPlayer");
-  player.src = `/api/ravdess/audio/${sampleId}`;
+  player.src = audioEndpoint;
   const bar = $("#audioPlayerBar");
   if (bar) bar.hidden = false;
   player.play().catch(() => {});
@@ -661,8 +713,8 @@ async function playAndClassifyRavdess(sampleId) {
   fd.append("compare_all", "true");
 
   try {
-    const r = await fetch("/api/predict-ravdess", { method: "POST", body: fd });
-    if (!r.ok) throw new Error("Error clasificando muestra RAVDESS");
+    const r = await fetch(predictEndpoint, { method: "POST", body: fd });
+    if (!r.ok) throw new Error(`Error clasificando muestra de ${label}`);
     renderPrediction(await r.json());
   } catch (e) {
     toast(e.message);
@@ -692,7 +744,8 @@ function renderModelsModal() {
   const showRow = (m) => {
     const acc = m.metrics?.test_accuracy != null ? `${(m.metrics.test_accuracy * 100).toFixed(2)}%` : "--";
     $("#cmTitle").textContent = `${m.id} · Exactitud ${acc}`;
-    $("#cmImage").src = `${m.confusion_matrix_url}?t=${Date.now()}`;
+    const sep = m.confusion_matrix_url && m.confusion_matrix_url.includes("?") ? "&" : "?";
+    $("#cmImage").src = `${m.confusion_matrix_url}${sep}t=${Date.now()}`;
   };
 
   tbody.querySelectorAll("tr").forEach((tr) => {
@@ -713,14 +766,14 @@ function renderSamples(filter) {
       (s) => `
       <div class="scard">
         <strong>${s.emotion}</strong>
-        <small>${s.actor} · Intensidad ${s.intensity}</small>
+        <small>${s.actor} · ${s.detail || (s.intensity ? `Intensidad ${s.intensity}` : s.filename)}</small>
         <button data-sid="${s.id}">Escuchar en el BMW</button>
       </div>`
     )
     .join("");
 
   grid.querySelectorAll("button[data-sid]").forEach((b) => {
-    b.addEventListener("click", () => playAndClassifyRavdess(b.dataset.sid));
+    b.addEventListener("click", () => playAndClassifySample(b.dataset.sid));
   });
 }
 
@@ -808,12 +861,29 @@ function revCar(toggleIfPlaying = false) {
 }
 
 function bindEvents() {
+  $$("#corpusSelector .seg").forEach((b) => {
+    b.addEventListener("click", async () => {
+      if (state.corpus === b.dataset.corpus) return;
+      $$("#corpusSelector .seg").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      state.corpus = b.dataset.corpus;
+      try {
+        await loadCorpusData(state.corpus);
+        toast(`Corpus activo: ${corpusDisplayName()}`);
+      } catch (err) {
+        console.error(err);
+        toast("No se pudo cambiar de corpus");
+      }
+    });
+  });
+
   $$("#modelSelector .seg").forEach((b) => {
     b.addEventListener("click", () => {
       $$("#modelSelector .seg").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       state.modelType = b.dataset.model;
-      $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType}`;
+      const tag = state.corpus === "espanol" ? "ES" : "EN";
+      $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType} (${tag})`;
     });
   });
 
@@ -823,7 +893,8 @@ function bindEvents() {
       b.classList.add("active");
       state.vectorType = b.dataset.vector;
       $("#ensVecLabel").textContent = state.vectorType;
-      $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType}`;
+      const tag = state.corpus === "espanol" ? "ES" : "EN";
+      $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType} (${tag})`;
     });
   });
 
@@ -832,7 +903,7 @@ function bindEvents() {
   $("#btnRandomRavdess").addEventListener("click", () => {
     if (!state.samples.length) return;
     const pick = state.samples[Math.floor(Math.random() * state.samples.length)];
-    playAndClassifyRavdess(pick.id);
+    playAndClassifySample(pick.id);
   });
 
   $("#btnDoorLeft").addEventListener("click", () => { $("#leftCard").hidden = !$("#leftCard").hidden; });

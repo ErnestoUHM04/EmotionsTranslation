@@ -13,7 +13,9 @@ import numpy as np
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR if (BASE_DIR / "models").exists() else (BASE_DIR / "EmotionsTranslation-main")
 MODELS_DIR = PROJECT_DIR / "models"
+MODELS_ESPANOL_DIR = PROJECT_DIR / "models_prueba"
 RAVDESS_DIR = PROJECT_DIR / "RAVDESS" / "Audio_Speech_Actors_01-24"
+AUDIO_ESPANOL_DIR = PROJECT_DIR / "audio_espanol"
 OUTPUT_BASE_DIR = PROJECT_DIR / "output_base"
 ORACIONES_PATH = PROJECT_DIR / "oraciones.txt"
 
@@ -23,6 +25,16 @@ EMOCION_CODIGOS = {
     "04": "Tristeza",
     "05": "Enojo",
 }
+
+EMOCIONES_ESPANOL = {
+    "NEUTRALIDAD": "Neutral",
+    "FELICIDAD": "Felicidad",
+    "TRISTEZA": "Tristeza",
+    "ENOJO": "Enojo",
+}
+
+# Actrices reservadas exclusivamente para prueba en el entrenamiento (SEMILLA_DIVISION=42)
+ACTRICES_PRUEBA_ESPANOL = {"01", "02", "06", "16"}
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]|\r")
 
@@ -66,9 +78,11 @@ def _parsear_salida(ruta_salida: Path) -> dict[str, Any]:
     if m_weighted:
         resumen["weighted_f1"] = float(m_weighted.group(3))
 
+    rep_idx = texto.find("REPORTE DE CLASIFICACIÓN")
+    rep_texto = texto[rep_idx:] if rep_idx != -1 else texto
     for clase in ("Neutral", "Felicidad", "Tristeza", "Enojo"):
         m_cls = re.search(
-            rf"{clase}\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+(\d+)", texto
+            rf"{clase}\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+(\d+)", rep_texto
         )
         if m_cls:
             resumen["per_class"][clase] = {
@@ -88,18 +102,20 @@ def _parsear_salida(ruta_salida: Path) -> dict[str, Any]:
 
 
 class ModelRegistry:
-    def __init__(self) -> None:
+    def __init__(self, models_dir: Path | None = None, corpus_key: str = "espanol") -> None:
+        self.models_dir = models_dir if models_dir is not None else MODELS_ESPANOL_DIR
+        self.corpus_key = corpus_key
         self._catalog: dict[str, dict[str, Any]] = {}
         self._loaded: dict[str, dict[str, Any]] = {}
         self.scan_models()
 
     def scan_models(self) -> None:
         self._catalog.clear()
-        if not MODELS_DIR.exists():
+        if not self.models_dir.exists():
             return
 
         by_pair: dict[tuple[str, str], Path] = {}
-        for folder in sorted(MODELS_DIR.iterdir()):
+        for folder in sorted(self.models_dir.iterdir()):
             if not folder.is_dir():
                 continue
             parts = folder.name.split("_")
@@ -132,6 +148,7 @@ class ModelRegistry:
 
             self._catalog[name] = {
                 "id": name,
+                "corpus": self.corpus_key,
                 "model_type": model_type,
                 "vector_type": vector_type,
                 "date": date_str,
@@ -141,7 +158,11 @@ class ModelRegistry:
                 "features": meta.get("caracteristicas", []),
                 "model_path": str(model_path),
                 "scaler_path": str(scaler_path),
-                "confusion_matrix_url": f"/api/models/{name}/confusion-matrix" if cm_path.exists() else None,
+                "confusion_matrix_url": (
+                    f"/api/models/{name}/confusion-matrix?corpus={self.corpus_key}"
+                    if cm_path.exists()
+                    else None
+                ),
                 "confusion_matrix_path": str(cm_path) if cm_path.exists() else None,
                 "metrics": metrics,
             }
@@ -151,6 +172,7 @@ class ModelRegistry:
         for item in self._catalog.values():
             result.append({
                 "id": item["id"],
+                "corpus": item["corpus"],
                 "model_type": item["model_type"],
                 "vector_type": item["vector_type"],
                 "date": item["date"],
@@ -167,7 +189,7 @@ class ModelRegistry:
         for item in self._catalog.values():
             if item["id"].startswith(prefix):
                 return item["id"]
-        raise KeyError(f"Modelo no encontrado para {model_type} + {vector_type}")
+        raise KeyError(f"Modelo no encontrado para {model_type} + {vector_type} ({self.corpus_key})")
 
     def get_model_info(self, model_id: str) -> dict[str, Any] | None:
         return self._catalog.get(model_id)
@@ -239,6 +261,7 @@ class ModelRegistry:
 
         return {
             "model_id": model_id,
+            "corpus": self.corpus_key,
             "model_type": model_type,
             "vector_type": info["vector_type"],
             "predicted_emotion": classes[pred_idx],
@@ -258,7 +281,7 @@ class ModelRegistry:
                 continue
 
         if not results:
-            raise ValueError(f"No se encontraron modelos para el vector {vtype}")
+            raise ValueError(f"No se encontraron modelos para el vector {vtype} ({self.corpus_key})")
 
         classes = ["Neutral", "Felicidad", "Tristeza", "Enojo"]
         avg_probs = {
@@ -267,12 +290,78 @@ class ModelRegistry:
         }
         best_cls = max(avg_probs, key=avg_probs.get)
         return {
+            "corpus": self.corpus_key,
             "vector_type": vtype,
             "consensus_emotion": best_cls,
             "consensus_confidence": avg_probs[best_cls],
             "consensus_probabilities": avg_probs,
             "models": results,
         }
+
+
+def list_espanol_samples(limit_per_emotion: int = 8) -> list[dict[str, str]]:
+    """Lista audios de prueba en español (priorizando las 4 actrices reservadas de prueba)."""
+    if not AUDIO_ESPANOL_DIR.exists():
+        return []
+
+    candidatos_prueba: dict[str, list[Path]] = {e: [] for e in EMOCIONES_ESPANOL.values()}
+    candidatos_otros: dict[str, list[Path]] = {e: [] for e in EMOCIONES_ESPANOL.values()}
+
+    for wav in sorted(AUDIO_ESPANOL_DIR.rglob("*.wav")):
+        partes = wav.stem.split("_")
+        if len(partes) != 3:
+            continue
+        actriz_cod, emo_raw, frase_cod = partes
+        if not actriz_cod.startswith("ACTRIZ") or emo_raw not in EMOCIONES_ESPANOL:
+            continue
+        emocion = EMOCIONES_ESPANOL[emo_raw]
+        num_actriz = actriz_cod.replace("ACTRIZ", "")
+        if num_actriz in ACTRICES_PRUEBA_ESPANOL:
+            candidatos_prueba[emocion].append(wav)
+        else:
+            candidatos_otros[emocion].append(wav)
+
+    samples: list[dict[str, str]] = []
+    for emocion in ("Neutral", "Felicidad", "Tristeza", "Enojo"):
+        pool = candidatos_prueba[emocion] if candidatos_prueba[emocion] else candidatos_otros[emocion]
+        if not pool:
+            continue
+        # Distribuir equitativamente entre las actrices de prueba (p. ej. 2 audios por actriz)
+        por_actriz: dict[str, list[Path]] = {}
+        for wav in pool:
+            act = wav.stem.split("_")[0]
+            por_actriz.setdefault(act, []).append(wav)
+
+        elegidos: list[Path] = []
+        ronda = 0
+        while len(elegidos) < limit_per_emotion:
+            agregado = False
+            for act in sorted(por_actriz.keys()):
+                lista_act = por_actriz[act]
+                if ronda < len(lista_act):
+                    elegidos.append(lista_act[ronda])
+                    agregado = True
+                    if len(elegidos) >= limit_per_emotion:
+                        break
+            if not agregado:
+                break
+            ronda += 1
+
+        for wav in elegidos:
+            actriz_cod, _, frase_cod = wav.stem.split("_")
+            num_actriz = actriz_cod.replace("ACTRIZ", "")
+            rel = wav.relative_to(AUDIO_ESPANOL_DIR).as_posix()
+            etiqueta_split = "Prueba" if num_actriz in ACTRICES_PRUEBA_ESPANOL else "Corpus"
+            samples.append({
+                "id": rel,
+                "filename": wav.name,
+                "actor": f"Actriz {num_actriz}",
+                "emotion": emocion,
+                "detail": f"Frase {frase_cod} · {etiqueta_split}",
+                "corpus": "espanol",
+            })
+
+    return samples
 
 
 def list_ravdess_samples(limit_per_emotion: int = 8) -> list[dict[str, str]]:
@@ -299,6 +388,8 @@ def list_ravdess_samples(limit_per_emotion: int = 8) -> list[dict[str, str]]:
             "actor": f"Actriz {actor}",
             "emotion": emocion,
             "intensity": intensidad,
+            "detail": f"Intensidad {intensidad}",
+            "corpus": "ravdess",
         })
     return samples
 

@@ -10,7 +10,12 @@
   <header class="top-bar">
     <div class="top-spacer" aria-hidden="true"></div>
 
-    <div class="selector-bar" title="Modelo y vector activos">
+    <div class="selector-bar" title="Corpus, modelo y vector activos">
+      <div class="seg-group" id="corpusSelector">
+        <button class="seg active" data-corpus="espanol">Español</button>
+        <button class="seg" data-corpus="ravdess">RAVDESS</button>
+      </div>
+      <span class="divider"></span>
       <div class="seg-group" id="modelSelector">
         <button class="seg active" data-model="CNN">CNN</button>
         <button class="seg" data-model="MLP">MLP</button>
@@ -26,7 +31,7 @@
     </div>
 
     <div class="quick-actions">
-      <button class="ghost-btn" id="btnOpenCorpus">RAVDESS</button>
+      <button class="ghost-btn" id="btnOpenCorpus">Audios ES</button>
       <button class="ghost-btn" id="btnOpenModels">12 Modelos</button>
     </div>
   </header>
@@ -148,9 +153,9 @@
         <span class="hotspot-tip" id="recordTip">Grabar voz</span>
       </button>
 
-      <button class="car-hotspot sub-right" id="btnRandomRavdess" aria-label="Probar audio RAVDESS">
+      <button class="car-hotspot sub-right" id="btnRandomRavdess" aria-label="Probar audio en español">
         <span class="pulse-ring"></span>
-        <span class="hotspot-tip">Probar RAVDESS</span>
+        <span class="hotspot-tip" id="randomSampleTip">Probar Español</span>
       </button>
 
       <button class="car-hotspot door-left" id="btnDoorLeft" aria-label="Ver comparación de los 4 modelos">
@@ -195,7 +200,7 @@
   <div class="modal" id="modelsModal" hidden>
     <div class="modal-box">
       <div class="modal-top">
-        <h2>Resultados de los 12 Modelos Entrenados</h2>
+        <h2 id="modelsModalTitle">Resultados de los 12 Modelos Entrenados (Español)</h2>
         <button class="close-x" data-close="modelsModal">✕</button>
       </div>
       <div class="modal-split">
@@ -224,7 +229,7 @@
     <div class="modal-box">
       <div class="modal-top">
         <div class="modal-tabs">
-          <button class="mtab active" data-tab="tabSamples">Audios RAVDESS</button>
+          <button class="mtab active" data-tab="tabSamples" id="tabSamplesBtn">Audios de Prueba (Español)</button>
           <button class="mtab" data-tab="tabPlots">Gráficas del Corpus</button>
         </div>
         <button class="close-x" data-close="corpusModal">✕</button>

@@ -1,108 +1,145 @@
-"""Clasificación supervisada con una mezcla gaussiana por emoción."""
-# este será nuestro modelo PARAMETRICO, basado en mezclas gaussianas por clase
-# es parametrico pues asume una distribución gaussiana para cada clase -> normal de los datos
-# a diferencia de los NO PARAMETRICOS que no asumen una distribución específica para los datos
+"""Clasificación supervisada mediante mezclas gaussianas sobre subespacio discriminante compartido."""
 
 import numpy as np
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.mixture import GaussianMixture
+from sklearn.pipeline import Pipeline
 
 from mlp import CLASES, RUTA_CSV_OG, RUTA_CSV_MFCC, RUTA_CSV_LPC
-from modelos_clasicos import ejecutar_pipeline
+from modelos_clasicos import ejecutar_pipeline, resolver_rutas_cli
 
-# Selecciona RUTA_CSV_OG, RUTA_CSV_MFCC o RUTA_CSV_LPC.
+# Ruta por defecto al ejecutar `python gmm.py` sin argumentos (acepta ALL, MFCC, LPC o TODOS).
 RUTA_CSV = RUTA_CSV_OG
 
-# Elegidas por macro-F1 de validación entre 1-4 componentes, covarianzas
-# diag/tied, regularizaciones 1e-4 a 1e-1 e inicializaciones kmeans/random.
+# Configuraciones seleccionadas mediante validación cruzada dejando una actriz fuera
+# (LOGO-CV sobre las 13 actrices de desarrollo), sin consultar el conjunto de prueba.
+# La proyección lineal compartida (SelectKBest + Shrinkage LDA) iguala la covarianza
+# intra-clase por hablante/micrófono antes de ajustar la mezcla gaussiana de cada emoción,
+# evitando el colapso de clases por sesgo de determinante y el sobreajuste en alta dimensión.
 CONFIGURACIONES_GMM = {
-    RUTA_CSV_MFCC: {
-        "n_components": 3,
-        "covariance_type": "diag",
-        "reg_covar": 1e-2,
-        "init_params": "kmeans",
-    },
-    RUTA_CSV_LPC: {
-        "n_components": 3,
-        "covariance_type": "tied",
-        "reg_covar": 1e-1,
-        "init_params": "kmeans",
-    },
     RUTA_CSV_OG: {
+        "k_caracteristicas": 45,
+        "shrinkage_lda": 0.5,
+        "n_components": 1,
+        "covariance_type": "full",
+        "reg_covar": 0.4,
+        "init_params": "random_from_data",
+    },
+    RUTA_CSV_MFCC: {
+        "k_caracteristicas": "all",
+        "shrinkage_lda": 0.5,
         "n_components": 2,
         "covariance_type": "diag",
-        "reg_covar": 1e-1,
-        "init_params": "random",
+        "reg_covar": 0.4,
+        "init_params": "random_from_data",
+    },
+    RUTA_CSV_LPC: {
+        "k_caracteristicas": "all",
+        "shrinkage_lda": 0.5,
+        "n_components": 2,
+        "covariance_type": "diag",
+        "reg_covar": 0.4,
+        "init_params": "random_from_data",
     },
 }
 SEMILLA_GMM = 42
 
-# función de entrenamiento para el modelo GMM
+
+def crear_entrenador_gmm(ruta_activa):
+    def entrenar_modelo(x, y):
+        if ruta_activa not in CONFIGURACIONES_GMM:
+            raise ValueError(f"No hay configuración GMM para: {ruta_activa}")
+
+        cfg = CONFIGURACIONES_GMM[ruta_activa]
+        k_sel = (
+            "all"
+            if cfg["k_caracteristicas"] == "all"
+            else min(int(cfg["k_caracteristicas"]), x.shape[1])
+        )
+
+        # La transformación lineal es idéntica para las cuatro clases para que las
+        # log-verosimilitudes `score_samples(x)` sean directamente comparables.
+        proyeccion = Pipeline(
+            [
+                ("seleccion", SelectKBest(score_func=f_classif, k=k_sel)),
+                (
+                    "lda",
+                    LinearDiscriminantAnalysis(
+                        solver="eigen", shrinkage=cfg["shrinkage_lda"]
+                    ),
+                ),
+            ]
+        )
+        z_entrenamiento = proyeccion.fit_transform(x, y)
+
+        modelos = []
+        log_priores = []
+        for indice, emocion in enumerate(CLASES):
+            muestras = z_entrenamiento[y == indice]
+            if len(muestras) < 2:
+                raise ValueError(f"Se necesitan al menos dos muestras para {emocion}.")
+
+            mezcla = GaussianMixture(
+                n_components=cfg["n_components"],
+                covariance_type=cfg["covariance_type"],
+                reg_covar=cfg["reg_covar"],
+                init_params=cfg["init_params"],
+                tol=1e-3,
+                max_iter=300,
+                n_init=5,
+                random_state=SEMILLA_GMM,
+            )
+            mezcla.fit(muestras)
+            if not mezcla.converged_:
+                raise RuntimeError(f"El GMM de {emocion} no convergió.")
+
+            tuberia_clase = Pipeline(
+                [("proyeccion", proyeccion), ("gmm", mezcla)]
+            )
+            modelos.append(tuberia_clase)
+            log_priores.append(float(np.log(len(muestras) / len(y))))
+            print(
+                f"GMM {emocion}: {len(muestras)} muestras, "
+                f"{mezcla.n_components} componentes ({mezcla.covariance_type}, "
+                f"reg={cfg['reg_covar']}), {mezcla.n_iter_} iteraciones, "
+                f"prior={len(muestras) / len(y):.4f}"
+            )
+
+        return {
+            "modelos": modelos,
+            "log_priores": np.array(log_priores),
+            "clases": list(CLASES),
+            "parametros": {
+                **cfg,
+                "tol": 1e-3,
+                "max_iter": 300,
+                "n_init": 5,
+                "random_state": SEMILLA_GMM,
+            },
+        }
+
+    return entrenar_modelo
+
+
 def entrenar_modelo(x, y):
-    """Ajusta una mezcla por clase y calcula sus probabilidades a priori."""
-    if RUTA_CSV not in CONFIGURACIONES_GMM:
-        raise ValueError(f"No hay configuración GMM para: {RUTA_CSV}")
+    return crear_entrenador_gmm(RUTA_CSV)(x, y)
 
-    configuracion = CONFIGURACIONES_GMM[RUTA_CSV]
-    # lista para almacenar los modelos GMM de cada clase
-    # lista para almacenar los log-priores de cada clase
-    modelos = []
-    log_priores = []
-    # recorre cada clase y ajusta un GMM a sus muestras
-    for indice, emocion in enumerate(CLASES):
-        # selecciona las muestras correspondientes a la clase actual
-        muestras = x[y == indice]
-        if len(muestras) < 2:
-            raise ValueError(f"Se necesitan al menos dos muestras para {emocion}.")
-        # ESTA ES LA PARTE DONDE SE CREA Y AJUSTA EL GMM PARA LA CLASE ACTUAL
-        # IMPORTANTE
-        # crea el modelo GMM con dos componentes y covarianza diagonal
-        modelo = GaussianMixture(
-            **configuracion,
-            tol=1e-3,
-            max_iter=300,
-            n_init=3,
-            random_state=SEMILLA_GMM,
-            verbose=0,
-            verbose_interval=10,
-        )
-        # ajusta el modelo GMM a las muestras de la clase actual
-        modelo.fit(muestras)
-        # verifica si el modelo GMM ha convergido correctamente
-        if not modelo.converged_:
-            raise RuntimeError(f"El GMM de {emocion} no convergió.")
-        modelos.append(modelo)
-        log_priores.append(float(np.log(len(muestras) / len(y))))
-        print(
-            f"GMM {emocion}: {len(muestras)} muestras, "
-            f"{modelo.n_components} componentes, {modelo.covariance_type}, "
-            f"{modelo.n_iter_} iteraciones, prior={len(muestras) / len(y):.4f}"
-        )
-        # imprime un resumen del modelo GMM ajustado para la clase actual
-        # RETORNAMOS LOS MODELOS Y LOG-PRIORES DE CADA CLASE AL FINAL DE LA FUNCIÓN
-    return {
-        "modelos": modelos,
-        "log_priores": np.array(log_priores),
-        "clases": list(CLASES),
-        "parametros": {
-            **configuracion,
-            "tol": 1e-3,
-            "max_iter": 300,
-            "n_init": 3,
-            "random_state": SEMILLA_GMM,
-        },
-    }
 
-# función de predicción para el modelo GMM
 def predecir(modelo, x):
     """Selecciona la clase con mayor log-verosimilitud más log-prior."""
-    # calcula las puntuaciones de log-verosimilitud más log-prior para cada clase
-    puntuaciones = np.column_stack([
-        mezcla.score_samples(x) + prior
-        for mezcla, prior in zip(modelo["modelos"], modelo["log_priores"])
-    ])
-    # selecciona la clase con la mayor puntuación para cada muestra
+    puntuaciones = np.column_stack(
+        [
+            mezcla.score_samples(x) + prior
+            for mezcla, prior in zip(modelo["modelos"], modelo["log_priores"])
+        ]
+    )
     return np.argmax(puntuaciones, axis=1)
 
 
 if __name__ == "__main__":
-    ejecutar_pipeline("GMM", entrenar_modelo, predecir, RUTA_CSV)
+    for ruta_ejecucion in resolver_rutas_cli(RUTA_CSV):
+        RUTA_CSV = ruta_ejecucion
+        ejecutar_pipeline(
+            "GMM", crear_entrenador_gmm(ruta_ejecucion), predecir, ruta_ejecucion
+        )

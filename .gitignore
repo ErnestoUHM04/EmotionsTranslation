@@ -25,6 +25,7 @@ __pycache__/
 # Ignore the test audiofiles
 audios_prueba/
 audios_wav_16k_mono/
+audio_espanol/ACTRIZ*/
 
 # Ignore the conversion sh
 convertir_audios.sh
