@@ -5,6 +5,7 @@
 # Permitir únicamente los archivos requeridos por el sistema en producción
 !Dockerfile
 !Caracteristicas.py
+!config.py
 !interfaz_bmw/
 !interfaz_bmw/**/
 !interfaz_bmw/**

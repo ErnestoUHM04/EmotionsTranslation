@@ -30,6 +30,8 @@ RUN pip install --no-cache-dir \
     python-multipart
 
 COPY Caracteristicas.py /app/Caracteristicas.py
+# Caracteristicas.py importa config.py
+COPY config.py /app/config.py
 COPY models /app/models
 COPY models_prueba /app/models_prueba
 COPY output_base /app/output_base

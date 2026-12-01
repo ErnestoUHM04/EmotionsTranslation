@@ -8,6 +8,7 @@ on:
       - "Dockerfile"
       - ".dockerignore"
       - "Caracteristicas.py"
+      - "config.py"
       - "interfaz_bmw/**"
       - "models/**"
       - "models_prueba/**"
