@@ -4,6 +4,8 @@ const state = {
   vectorType: "ALL",
   models: [],
   samples: [],
+  lastAudioBlob: null,
+  lastAudioName: null,
   phrases: [],
   phraseIdx: 0,
   isRecording: false,
@@ -437,6 +439,23 @@ function corpusDisplayName(corpus = state.corpus) {
   return corpus === "espanol" ? "Español" : "RAVDESS";
 }
 
+function syncCorpusButtonsUI() {
+  const isEs = state.corpus === "espanol";
+  const tag = isEs ? "ES" : "RAVDESS";
+  $$("[data-corpus]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.corpus === state.corpus);
+  });
+  $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType} · ${tag}`;
+  const btnModels = $("#btnOpenModels");
+  if (btnModels) {
+    btnModels.textContent = isEs ? "12 Modelos (ES)" : "12 Modelos (RAVDESS)";
+  }
+  const modelsTitle = $("#modelsModalTitle");
+  if (modelsTitle) {
+    modelsTitle.textContent = `Resultados de los 12 Modelos Entrenados (${corpusDisplayName()})`;
+  }
+}
+
 function updateCorpusLabels(hasSamples) {
   const isEs = state.corpus === "espanol";
   const btnRandom = $("#btnRandomRavdess");
@@ -446,11 +465,9 @@ function updateCorpusLabels(hasSamples) {
   const tabPlotsBtn = document.querySelector('.mtab[data-tab="tabPlots"]');
   const tabSamplesView = $("#tabSamples");
   const tabPlotsView = $("#tabPlots");
-  const modelsTitle = $("#modelsModalTitle");
 
-  if (modelsTitle) {
-    modelsTitle.textContent = `Resultados de los 12 Modelos Entrenados (${corpusDisplayName()})`;
-  }
+  syncCorpusButtonsUI();
+
   if (tabSamplesBtn) {
     tabSamplesBtn.textContent = isEs ? "Audios de Prueba (Español)" : "Audios RAVDESS";
   }
@@ -460,7 +477,6 @@ function updateCorpusLabels(hasSamples) {
   if (btnRandom) {
     btnRandom.setAttribute("aria-label", isEs ? "Probar audio en español" : "Probar audio RAVDESS");
   }
-  $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType} (${isEs ? "ES" : "EN"})`;
 
   if (!hasSamples) {
     if (btnRandom) btnRandom.hidden = true;
@@ -485,8 +501,11 @@ function updateCorpusLabels(hasSamples) {
 async function loadCorpusData(corpus = state.corpus) {
   const samplesEndpoint = corpus === "espanol" ? "/api/espanol/samples" : "/api/ravdess/samples";
   const [mRes, sRes] = await Promise.all([
-    fetch(`/api/models?corpus=${encodeURIComponent(corpus)}`).then((r) => r.json()),
-    fetch(samplesEndpoint).then((r) => r.json()),
+    fetch(`/api/models?corpus=${encodeURIComponent(corpus)}`, { cache: "no-store" }).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    }),
+    fetch(samplesEndpoint, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { samples: [], enabled: false })),
   ]);
 
   state.models = mRes.models || [];
@@ -498,6 +517,22 @@ async function loadCorpusData(corpus = state.corpus) {
   $$("#ravdessFilter .seg").forEach((x) => x.classList.toggle("active", x.dataset.f === "ALL"));
   renderModelsModal();
   if (hasSamples) renderSamples("ALL");
+}
+
+async function switchCorpus(nextCorpus) {
+  if (!nextCorpus || state.corpus === nextCorpus) return;
+  state.corpus = nextCorpus;
+  syncCorpusButtonsUI();
+  try {
+    await loadCorpusData(state.corpus);
+    toast(`Corpus activo: ${corpusDisplayName()} (${state.models.length} modelos)`);
+    if (state.lastAudioBlob) {
+      await classifyFile(state.lastAudioBlob, state.lastAudioName || "audio.wav", false);
+    }
+  } catch (err) {
+    console.error(err);
+    toast("No se pudo cargar el corpus seleccionado");
+  }
 }
 
 async function initData() {
@@ -531,8 +566,8 @@ function renderPrediction(data) {
   $("#emoTitle").textContent = emo;
   $("#emoBigPct").textContent = `${confPct}%`;
   const corpusLabel = corpusDisplayName(data.corpus || state.corpus);
-  const corpusTag = (data.corpus || state.corpus) === "espanol" ? "ES" : "EN";
-  $("#hudModelBadge").textContent = `${p.model_type} · ${p.vector_type} (${corpusTag})`;
+  const corpusTag = (data.corpus || state.corpus) === "espanol" ? "ES" : "RAVDESS";
+  $("#hudModelBadge").textContent = `${p.model_type} · ${p.vector_type} · ${corpusTag}`;
 
   if (data.real_emotion) {
     const hit = data.real_emotion === emo ? `Coincide con ${corpusLabel}` : `Real en ${corpusLabel}: ${data.real_emotion}`;
@@ -666,6 +701,8 @@ async function toggleMic() {
 }
 
 async function classifyFile(blob, name, autoPlay = true) {
+  state.lastAudioBlob = blob;
+  state.lastAudioName = name;
   if (autoPlay) {
     playLoadedAudio(blob, true);
   }
@@ -861,40 +898,36 @@ function revCar(toggleIfPlaying = false) {
 }
 
 function bindEvents() {
-  $$("#corpusSelector .seg").forEach((b) => {
+  document.addEventListener("click", (e) => {
+    const corpusBtn = e.target.closest("[data-corpus]");
+    if (corpusBtn) {
+      e.preventDefault();
+      switchCorpus(corpusBtn.dataset.corpus);
+    }
+  });
+
+  $$("#modelSelector .seg").forEach((b) => {
     b.addEventListener("click", async () => {
-      if (state.corpus === b.dataset.corpus) return;
-      $$("#corpusSelector .seg").forEach((x) => x.classList.remove("active"));
+      $$("#modelSelector .seg").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
-      state.corpus = b.dataset.corpus;
-      try {
-        await loadCorpusData(state.corpus);
-        toast(`Corpus activo: ${corpusDisplayName()}`);
-      } catch (err) {
-        console.error(err);
-        toast("No se pudo cambiar de corpus");
+      state.modelType = b.dataset.model;
+      syncCorpusButtonsUI();
+      if (state.lastAudioBlob) {
+        await classifyFile(state.lastAudioBlob, state.lastAudioName || "audio.wav", false);
       }
     });
   });
 
-  $$("#modelSelector .seg").forEach((b) => {
-    b.addEventListener("click", () => {
-      $$("#modelSelector .seg").forEach((x) => x.classList.remove("active"));
-      b.classList.add("active");
-      state.modelType = b.dataset.model;
-      const tag = state.corpus === "espanol" ? "ES" : "EN";
-      $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType} (${tag})`;
-    });
-  });
-
   $$("#vectorSelector .seg").forEach((b) => {
-    b.addEventListener("click", () => {
+    b.addEventListener("click", async () => {
       $$("#vectorSelector .seg").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       state.vectorType = b.dataset.vector;
       $("#ensVecLabel").textContent = state.vectorType;
-      const tag = state.corpus === "espanol" ? "ES" : "EN";
-      $("#hudModelBadge").textContent = `${state.modelType} · ${state.vectorType} (${tag})`;
+      syncCorpusButtonsUI();
+      if (state.lastAudioBlob) {
+        await classifyFile(state.lastAudioBlob, state.lastAudioName || "audio.wav", false);
+      }
     });
   });
 

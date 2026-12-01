@@ -7,8 +7,10 @@ on:
     paths:
       - "Dockerfile"
       - ".dockerignore"
+      - "Caracteristicas.py"
       - "interfaz_bmw/**"
       - "models/**"
+      - "models_prueba/**"
       - "output_base/**"
       - "oraciones.txt"
       - ".github/workflows/deploy-cloud-run.yml"
