@@ -1,0 +1,73 @@
+Oraciones por emoción:
+
+Neutralidad
+1.	Hola, como estas
+2.	¿Quieres salir hoy?
+
+Calma
+1.	Todo está bien
+2.	Si alcanzamos
+
+Felicidad
+1.	X Somos chavos
+2.	Pues csm por la anécdota
+
+Tristeza
+1.	Me duele mucho recordar
+2.	No quería que las cosas terminaran así
+
+Enojo
+1.	Ahh que estrés
+2.	No me molestes
+
+Miedo
+1.	No sé qué fue
+2.	No me dejen atrás
+
+Sorpresa
+1.	¿Es para mí?
+2.	Que haces aquí
+
+Asco
+1.	Ya viste como viene vestido
+2.	Haste a un lado
+
+Con todas las emociones:
+3.	No sé, escoge tú
+4.	Está bien, como quieras
+5.	Da igual, entiendo
+6.	Ajá, ¿y luego?
+7.	Nada, todo bien
+8.	Haz lo que quieras
+
+Actriz01 = Etiquetado y en orden
+Actriz02 = Mal Etiquetado
+01 = 03
+02 = 01
+03 = 04
+04 = 02 *
+Actriz03 = Etiquetado y en orden
+Actriz04 = Etiquetado y en orden
+Actriz05 = miedo04? 
+Actriz06 = asco?
+Actriz07 = Mal Etiquetado
+01 = 03
+02 = 04
+03 = 05
+04 = 06
+05 = 07
+06 = 08
+07 = 01
+08 = 02
+Actriz08 = Etiquetado y en orden
+Actriz09 = Etiquetado y en orden
+Actriz10 = Etiquetado y en orden
+Actriz11 = ECO falta asco08
+Actriz12 = Etiquetado y en orden
+Actriz13 = Mal Etiquetado
+02 = 03
+03 = 02
+ACTRIZ14 = Etiquetado y en orden
+Actriz15 = Etiquetado y en orden
+ACTRIZ16 = Etiquetado y en orden
+ACTRIZ17 = Etiquetado y en orden

@@ -1,0 +1,46 @@
+Entrenamiento: 640 audios, actrices [4, 5, 7, 8, 9, 10, 11, 12, 14, 17]
+Validación: 192 audios, actrices [3, 13, 15]
+Prueba: 256 audios, actrices [1, 2, 6, 16]
+GMM Neutral: 80 muestras, 1 componentes (full, reg=0.4), 3 iteraciones, prior=0.1250
+GMM Calma: 80 muestras, 1 componentes (full, reg=0.4), 3 iteraciones, prior=0.1250
+GMM Felicidad: 80 muestras, 1 componentes (full, reg=0.4), 3 iteraciones, prior=0.1250
+GMM Tristeza: 80 muestras, 1 componentes (full, reg=0.4), 3 iteraciones, prior=0.1250
+GMM Enojo: 80 muestras, 1 componentes (full, reg=0.4), 3 iteraciones, prior=0.1250
+GMM Miedo: 80 muestras, 1 componentes (full, reg=0.4), 3 iteraciones, prior=0.1250
+GMM Asco: 80 muestras, 1 componentes (full, reg=0.4), 3 iteraciones, prior=0.1250
+GMM Sorpresa: 80 muestras, 1 componentes (full, reg=0.4), 3 iteraciones, prior=0.1250
+
+Exactitud en entrenamiento: 0.4703
+Exactitud en validación: 0.3177
+Exactitud en prueba: 0.2734
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Calma  Felicidad  Tristeza  Enojo  Miedo  Asco  Sorpresa
+Neutral         12      0          0         7      4      2     2         5
+Calma            4      4          2         6      3      6     2         5
+Felicidad        4      1          8         3      2      1     7         6
+Tristeza         3      2          5         9      2      3     7         1
+Enojo            7      0          7         3      6      2     4         3
+Miedo            4      0          4         6      4      7     4         3
+Asco             3      1          8         4      2      1    12         1
+Sorpresa         3      3          3         5      3      1     2        12
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.3000    0.3750    0.3333        32
+       Calma     0.3636    0.1250    0.1860        32
+   Felicidad     0.2162    0.2500    0.2319        32
+    Tristeza     0.2093    0.2812    0.2400        32
+       Enojo     0.2308    0.1875    0.2069        32
+       Miedo     0.3043    0.2188    0.2545        32
+        Asco     0.3000    0.3750    0.3333        32
+    Sorpresa     0.3333    0.3750    0.3529        32
+
+    accuracy                         0.2734       256
+   macro avg     0.2822    0.2734    0.2674       256
+weighted avg     0.2822    0.2734    0.2674       256
+
+Figura de la matriz de confusión guardada en: models_espanol8\GMM_ALL_20261201\GMM_ALL_20261201_matriz_confusion.png
+
+Modelo y salida guardados en: models_espanol8\GMM_ALL_20261201

@@ -16,36 +16,42 @@ import pandas as pd
 
 
 # ============================================================
-# CONFIGURACIÓN DE FUENTE ("ACTRICES" -> audio_espanol | "RAVDESS")
+# CONFIGURACIÓN DEL EXPERIMENTO ACTIVO (ver config.py)
 # ============================================================
 
-FUENTE_DATOS = "ACTRICES"
+from config import (
+    CARPETA_MODELOS,
+    CARPETA_SALIDA_BASE,
+    CLASES,
+    EMOCIONES,
+    EMOCIONES_ACTRICES,
+    FUENTE_DATOS,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 RUTA_RAVDESS = BASE_DIR / "RAVDESS" / "Audio_Speech_Actors_01-24"
 RUTA_ESPANOL = BASE_DIR / "audio_espanol"
-RUTA_MODELOS_ESPANOL = BASE_DIR / "models_prueba"
-RUTA_MODELOS_RAVDESS = BASE_DIR / "models"
+RUTA_MODELOS = BASE_DIR / CARPETA_MODELOS
+CARPETA_SALIDA = BASE_DIR / CARPETA_SALIDA_BASE
 
-CARPETA_SALIDA = (
-    BASE_DIR / "output_base_espanol"
-    if FUENTE_DATOS == "ACTRICES"
-    else BASE_DIR / "output_base"
-)
+# Emociones de RAVDESS que se conservan (las demás se borran al filtrar).
+EMOCIONES_RAVDESS = EMOCIONES
 
-EMOCIONES_RAVDESS = {
-    "01": "Neutral",
-    "03": "Felicidad",
-    "04": "Tristeza",
-    "05": "Enojo",
+# Orden y colores de las emociones en gráficas.
+ORDEN_EMOCIONES = CLASES
+COLORES_EMOCIONES = {
+    "Neutral": "#22d3ee",
+    "Calma": "#a78bfa",
+    "Felicidad": "#34d399",
+    "Tristeza": "#3b82f6",
+    "Enojo": "#ef4444",
+    "Miedo": "#f59e0b",
+    "Asco": "#84cc16",
+    "Sorpresa": "#ec4899",
 }
 
-EMOCIONES_ESPANOL_4 = {
-    "NEUTRALIDAD": ("01", "Neutral"),
-    "FELICIDAD": ("03", "Felicidad"),
-    "TRISTEZA": ("04", "Tristeza"),
-    "ENOJO": ("05", "Enojo"),
-}
+# Emociones seleccionadas del corpus en español: clave del archivo -> (código, nombre).
+EMOCIONES_ESPANOL_ACTIVAS = EMOCIONES_ACTRICES
 
 EMOCIONES_ESPANOL_TODAS = {
     "NEUTRALIDAD": "Neutral",
@@ -88,8 +94,12 @@ def guardar_figura(nombre):
 # ============================================================
 
 def descargar_ravdess():
+    if RUTA_RAVDESS.exists() and any(RUTA_RAVDESS.glob("Actor_*")):
+        print("El corpus RAVDESS ya está en el proyecto; se omite la descarga.")
+        return
+
     url = "https://zenodo.org/records/1188976/files/Audio_Speech_Actors_01-24.zip?download=1"
-    archivo_zip = Path("Audio_Speech_Actors_01-24.zip")
+    archivo_zip = BASE_DIR / "Audio_Speech_Actors_01-24.zip"
 
     if not archivo_zip.exists():
         print("Descargando RAVDESS...")
@@ -111,7 +121,7 @@ def descargar_ravdess():
             if archivo_danado is not None:
                 print("Archivo dañado:", archivo_danado)
                 return
-            zip_ref.extractall(Path("RAVDESS"))
+            zip_ref.extractall(BASE_DIR / "RAVDESS")
             print("Corpus RAVDESS descomprimido correctamente.")
     except zipfile.BadZipFile:
         print("El archivo descargado no es un ZIP válido.")
@@ -122,34 +132,38 @@ def filtrar_audios_femeninos():
         print("No se encontró el directorio de actores RAVDESS.")
         return
 
-    conservados, eliminados, total_audios = 0, 0, 0
-    for carpeta in RUTA_RAVDESS.iterdir():
+    # Solo lectura: los actores masculinos se omiten del análisis, no se borran.
+    conservados, omitidos, total_audios = 0, 0, 0
+    for carpeta in sorted(RUTA_RAVDESS.iterdir()):
         if carpeta.is_dir() and carpeta.name.startswith("Actor_"):
             actor = int(carpeta.name.split("_")[1])
             if actor % 2 == 0:
                 audios = list(carpeta.glob("*.wav"))
                 conservados += 1
                 total_audios += len(audios)
-                print(f"Conservando {carpeta.name}: {len(audios)} audios")
+                print(f"Actriz {carpeta.name}: {len(audios)} audios")
             else:
-                shutil.rmtree(carpeta)
-                eliminados += 1
-                print(f"Eliminando {carpeta.name}")
+                omitidos += 1
+                print(f"Omitiendo {carpeta.name} (actor masculino)")
 
     print("\nFILTRADO FINALIZADO")
     print("-" * 45)
-    print(f"Actores femeninos conservados: {conservados}")
-    print(f"Actores masculinos eliminados: {eliminados}")
+    print(f"Actrices incluidas: {conservados}")
+    print(f"Actores masculinos omitidos: {omitidos}")
     print(f"Total de audios femeninos: {total_audios}")
 
 
 def filtrar_emociones_ravdess():
+    # Solo lectura: las emociones fuera del experimento activo se omiten, no se borran,
+    # para poder alternar entre RAVDESS_4 y RAVDESS_8 sin perder audios.
     conservados, eliminados = 0, 0
     registros = []
 
     for carpeta in sorted(RUTA_RAVDESS.iterdir()):
         if carpeta.is_dir() and carpeta.name.startswith("Actor_"):
             actor = int(carpeta.name.split("_")[1])
+            if actor % 2 != 0:
+                continue
             for archivo in sorted(carpeta.glob("*.wav")):
                 identificadores = archivo.stem.split("-")
                 codigo_emocion = identificadores[2]
@@ -163,14 +177,13 @@ def filtrar_emociones_ravdess():
                     })
                     conservados += 1
                 else:
-                    archivo.unlink()
                     eliminados += 1
 
     df = pd.DataFrame(registros)
     print("\nFILTRADO DE EMOCIONES FINALIZADO")
     print("-" * 45)
-    print(f"Audios conservados: {conservados}")
-    print(f"Audios eliminados: {eliminados}")
+    print(f"Audios incluidos ({len(EMOCIONES_RAVDESS)} emociones): {conservados}")
+    print(f"Audios omitidos (otras emociones): {eliminados}")
     return df
 
 
@@ -210,8 +223,8 @@ def analizar_corpus_espanol():
                 "Emocion_Original": emo_legible,
                 "Frase": int(frase_str) if frase_str.isdigit() else 0,
             })
-            if emo_clave in EMOCIONES_ESPANOL_4:
-                cod_emo, emo_4 = EMOCIONES_ESPANOL_4[emo_clave]
+            if emo_clave in EMOCIONES_ESPANOL_ACTIVAS:
+                cod_emo, emo_4 = EMOCIONES_ESPANOL_ACTIVAS[emo_clave]
                 registros_4emo.append({
                     "Archivo": archivo.name,
                     "Ruta": str(archivo),
@@ -225,7 +238,7 @@ def analizar_corpus_espanol():
 
         print(
             f"Actriz {carpeta.name}: {len(wavs)} audios totales | "
-            f"{validos_4} seleccionados (4 emociones)"
+            f"{validos_4} seleccionados ({len(EMOCIONES_ESPANOL_ACTIVAS)} emociones)"
         )
 
     df_total = pd.DataFrame(registros_totales)
@@ -235,8 +248,8 @@ def analizar_corpus_espanol():
     print("-" * 55)
     print(f"Actrices totales: {len(carpetas_actrices)}")
     print(f"Grabaciones WAV totales (8 emociones): {len(df_total)}")
-    print(f"Grabaciones seleccionadas (4 emociones objetivo): {len(df_4emo)}")
-    print(f"Grabaciones omitidas (otras 4 emociones): {len(df_total) - len(df_4emo)}")
+    print(f"Grabaciones seleccionadas ({len(EMOCIONES_ESPANOL_ACTIVAS)} emociones objetivo): {len(df_4emo)}")
+    print(f"Grabaciones omitidas (otras emociones): {len(df_total) - len(df_4emo)}")
 
     print("\nCONTEO EN LAS 8 EMOCIONES GRABADAS:")
     print(df_total["Emocion_Original"].value_counts().to_string())
@@ -249,17 +262,17 @@ def analizar_corpus_espanol():
 # ============================================================
 
 def visualizar_distribucion_emociones(df, titulo_corpus):
-    orden_emociones = ["Neutral", "Felicidad", "Tristeza", "Enojo"]
+    orden_emociones = ORDEN_EMOCIONES
     conteo = df["Emocion"].value_counts().reindex(orden_emociones).fillna(0).astype(int)
     porcentajes = (conteo / len(df)) * 100
 
-    print("\nDISTRIBUCIÓN DE LAS 4 EMOCIONES OBJETIVO")
+    print(f"\nDISTRIBUCIÓN DE LAS {len(orden_emociones)} EMOCIONES OBJETIVO")
     print("-" * 55)
     for emocion in orden_emociones:
         print(f"{emocion:10s}: {conteo[emocion]:4d} ({porcentajes[emocion]:6.2f}%)")
 
-    colores = ["#22d3ee", "#34d399", "#3b82f6", "#ef4444"]
-    plt.figure(figsize=(10, 5.5))
+    colores = [COLORES_EMOCIONES[e] for e in orden_emociones]
+    plt.figure(figsize=(max(10, 1.6 * len(orden_emociones)), 5.5))
     barras = plt.bar(
         conteo.index,
         conteo.values,
@@ -274,7 +287,7 @@ def visualizar_distribucion_emociones(df, titulo_corpus):
             altura + max(conteo.values) * 0.02,
             f"{int(altura)} ({altura / len(df) * 100:.1f}%)",
             ha="center",
-            fontsize=11,
+            fontsize=11 if len(orden_emociones) <= 4 else 9,
             fontweight="bold",
         )
 
@@ -336,8 +349,8 @@ def duracion_analisis(df, titulo_corpus):
     guardar_figura("caja_duracion.png")
 
     # 3. Caja de duración por emoción
-    orden_emociones = ["Neutral", "Felicidad", "Tristeza", "Enojo"]
-    colores_caja = ["#22d3ee", "#34d399", "#3b82f6", "#ef4444"]
+    orden_emociones = ORDEN_EMOCIONES
+    colores_caja = [COLORES_EMOCIONES[e] for e in orden_emociones]
     datos_duracion = [df[df["Emocion"] == emo]["Duracion"] for emo in orden_emociones]
 
     fig, ax = plt.subplots(figsize=(10, 5.5))
@@ -421,7 +434,8 @@ def analizar_resultados_modelos(carpeta_modelos, titulo_corpus):
 
     import re
     filas = []
-    clases = ["Neutral", "Felicidad", "Tristeza", "Enojo"]
+    clases = ORDEN_EMOCIONES
+    cols_f1 = [f"F1_{c}" for c in clases]
 
     for sub in sorted(carpeta_modelos.iterdir()):
         if not sub.is_dir():
@@ -479,15 +493,14 @@ def analizar_resultados_modelos(carpeta_modelos, titulo_corpus):
     print(f"\nDISTRIBUCIÓN DE RESULTADOS DE LOS {len(df_res)} MODELOS ({titulo_corpus})")
     print("=" * 85)
     cols_mostrar = [
-        "Etiqueta", "Train_Acc", "Val_Acc", "Test_Acc", "Macro_F1",
-        "F1_Neutral", "F1_Felicidad", "F1_Tristeza", "F1_Enojo",
+        "Etiqueta", "Train_Acc", "Val_Acc", "Test_Acc", "Macro_F1", *cols_f1,
     ]
     print(df_res[cols_mostrar].round(4).to_string(index=False))
 
-    print("\nESTADÍSTICAS DESCRIPTIVAS DE LOS 12 MODELOS EN PRUEBA")
+    print(f"\nESTADÍSTICAS DESCRIPTIVAS DE LOS {len(df_res)} MODELOS EN PRUEBA")
     print("-" * 55)
     print(
-        df_res[["Train_Acc", "Val_Acc", "Test_Acc", "Macro_F1", "F1_Neutral", "F1_Felicidad", "F1_Tristeza", "F1_Enojo"]]
+        df_res[["Train_Acc", "Val_Acc", "Test_Acc", "Macro_F1", *cols_f1]]
         .describe()
         .loc[["mean", "std", "min", "50%", "max"]]
         .round(4)
@@ -514,7 +527,8 @@ def analizar_resultados_modelos(carpeta_modelos, titulo_corpus):
         ax.bar(x - ancho / 2, df_res["Test_Acc"] * 100, width=ancho, label="Exactitud Prueba", color="#8b5cf6", edgecolor="black")
         ax.bar(x + ancho / 2, df_res["Macro_F1"] * 100, width=ancho, label="Macro-F1 Prueba", color="#10b981", alpha=0.9)
 
-    ax.axhline(25.0, color="#ef4444", linestyle="--", linewidth=1.3, label="Azar uniforme (25%)")
+    azar = 100 / len(clases)
+    ax.axhline(azar, color="#ef4444", linestyle="--", linewidth=1.3, label=f"Azar uniforme ({azar:.1f}%)")
     for idx_b, val_t in enumerate(df_res["Test_Acc"] * 100):
         ax.text(idx_b, val_t + 0.9, f"{val_t:.1f}%", ha="center", fontsize=8.5, fontweight="bold")
 
@@ -522,21 +536,21 @@ def analizar_resultados_modelos(carpeta_modelos, titulo_corpus):
     ax.set_xticklabels(df_res["Etiqueta"], rotation=30, ha="right")
     ax.set_ylabel("Porcentaje (%)")
     ax.set_ylim(0, max(62, float(df_res["Test_Acc"].max() * 100) + 10))
-    ax.set_title(f"Comparativa de desempeño en los 12 modelos ({titulo_corpus})", fontsize=13, fontweight="bold")
+    ax.set_title(f"Comparativa de desempeño en los {len(df_res)} modelos ({titulo_corpus})", fontsize=13, fontweight="bold")
     ax.legend()
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
     guardar_figura("distribucion_resultados_modelos.png")
 
     # Figura 2: Mapa de calor de F1-score por emoción en los 12 modelos
-    matriz_f1 = df_res[["F1_Neutral", "F1_Felicidad", "F1_Tristeza", "F1_Enojo"]].to_numpy() * 100
-    fig, ax = plt.subplots(figsize=(9.5, 6.5))
-    im = ax.imshow(matriz_f1, cmap="viridis", aspect="auto", vmin=15, vmax=65)
+    matriz_f1 = df_res[cols_f1].to_numpy() * 100
+    fig, ax = plt.subplots(figsize=(max(9.5, 1.5 * len(clases) + 3), 6.5))
+    im = ax.imshow(matriz_f1, cmap="viridis", aspect="auto", vmin=0, vmax=100)
     cbar = fig.colorbar(im, ax=ax)
     cbar.set_label("F1-score en prueba (%)")
 
     ax.set_xticks(np.arange(len(clases)))
-    ax.set_xticklabels(clases, fontsize=11, fontweight="bold")
+    ax.set_xticklabels(clases, fontsize=11 if len(clases) <= 4 else 9.5, fontweight="bold")
     ax.set_yticks(np.arange(len(df_res)))
     ax.set_yticklabels(df_res["Etiqueta"], fontsize=10)
 
@@ -544,7 +558,7 @@ def analizar_resultados_modelos(carpeta_modelos, titulo_corpus):
         for j in range(matriz_f1.shape[1]):
             val = matriz_f1[i, j]
             if np.isfinite(val):
-                color_txt = "white" if val < 42 else "black"
+                color_txt = "white" if val < 55 else "black"
                 ax.text(j, i, f"{val:.1f}%", ha="center", va="center", color=color_txt, fontsize=9, fontweight="bold")
 
     ax.set_title(f"Distribución de F1-score por emoción en prueba ({titulo_corpus})", fontsize=13, fontweight="bold")
@@ -560,7 +574,7 @@ def main():
         visualizar_distribucion_emociones(df_datos, titulo)
         duracion_analisis(df_datos, titulo)
         analizar_duracion_por_actriz_y_particion(df_datos)
-        analizar_resultados_modelos(RUTA_MODELOS_ESPANOL, titulo)
+        analizar_resultados_modelos(RUTA_MODELOS, titulo)
     elif FUENTE_DATOS == "RAVDESS":
         titulo = "RAVDESS"
         descargar_ravdess()
@@ -569,7 +583,7 @@ def main():
         df_datos["Duracion"] = df_datos["Ruta"].apply(lambda r: librosa.get_duration(path=r))
         visualizar_distribucion_emociones(df_datos, titulo)
         duracion_analisis(df_datos, titulo)
-        analizar_resultados_modelos(RUTA_MODELOS_RAVDESS, titulo)
+        analizar_resultados_modelos(RUTA_MODELOS, titulo)
     else:
         raise ValueError('FUENTE_DATOS debe ser "ACTRICES" o "RAVDESS".')
 

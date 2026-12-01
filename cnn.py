@@ -31,6 +31,7 @@ from sklearn.metrics import f1_score
 from sklearn.preprocessing import StandardScaler
 
 from mlp import (
+    CARPETA_MODELOS,
     CLASES,
     RUTA_CSV_OG,
     RUTA_CSV_MFCC,
@@ -146,7 +147,7 @@ def main():
             raise ValueError(f"No se reconoce el archivo de características: {ruta}")
 
         nombre = f"CNN_{nombres_vectores[ruta]}_{datetime.now().strftime('%Y%m%d')}"
-        carpeta = Path("models_prueba") / nombre
+        carpeta = CARPETA_MODELOS / nombre
         carpeta.mkdir(parents=True, exist_ok=True)
 
         with (carpeta / f"{nombre}_salida.txt").open("w", encoding="utf-8") as archivo:
@@ -261,7 +262,7 @@ def entrenar_y_guardar(ruta, carpeta, nombre):
                     "BatchNormalization + AveragePooling1D(2) + SpatialDropout1D(0.30)",
                     "Conv1D(24, kernel=3, padding=same, ELU, L2)",
                     "BatchNormalization + AveragePooling1D(2)",
-                    "Flatten + Dropout(0.50) + Dense(20, ELU, L2) + Dropout(0.35) + Dense(4)",
+                    f"Flatten + Dropout(0.50) + Dense(20, ELU, L2) + Dropout(0.35) + Dense({len(CLASES)})",
                     "Residual Linear Skip + Softmax",
                 ],
                 "actrices_entrenamiento": sorted(

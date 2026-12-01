@@ -55,13 +55,17 @@ gpus = tf.config.list_physical_devices("GPU")
 for gpu in gpus:
     tf.config.experimental.set_memory_growth(gpu, True)
 
-# Rutas de los vectores de características para habla hispana (audio_espanol)
-RUTA_CSV_OG = "caracteristicas_prueba.csv"
-RUTA_CSV_MFCC = "caracteristicas_prueba_mfcc.csv"
-RUTA_CSV_LPC = "caracteristicas_prueba_lpc.csv"
+# Corpus, emociones, CSV y carpeta de modelos del experimento activo (ver config.py).
+from config import (
+    CARPETA_MODELOS,
+    CLASES,
+    EXPERIMENTO,
+    RUTA_CSV_LPC,
+    RUTA_CSV_MFCC,
+    RUTA_CSV_OG,
+)
 
 ETIQUETA = "emocion"
-CLASES = ["Neutral", "Felicidad", "Tristeza", "Enojo"]
 COLUMNAS_ID = {"archivo", "actor", "emocion_codigo", ETIQUETA}
 
 
@@ -285,7 +289,7 @@ def main():
         nombre_completo_modelo = (
             f"MLP_{vector_caracteristicas}_{datetime.now().strftime('%Y%m%d')}"
         )
-        carpeta_modelo = Path("models_prueba") / nombre_completo_modelo
+        carpeta_modelo = CARPETA_MODELOS / nombre_completo_modelo
         carpeta_modelo.mkdir(parents=True, exist_ok=True)
 
         with (carpeta_modelo / f"{nombre_completo_modelo}_salida.txt").open(

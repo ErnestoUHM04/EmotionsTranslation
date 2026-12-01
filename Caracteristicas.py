@@ -12,38 +12,20 @@ from parselmouth.praat import call
 # 1. CONFIGURACIÓN GENERAL
 # ============================================================
 
-# Selecciona "ACTRICES" para los audios en español (audio_espanol)
-# o "RAVDESS" para recuperar la fuente original en inglés.
-FUENTE_DATOS = "ACTRICES"
+# Fuente, emociones y CSV de salida del experimento activo (ver config.py).
+# EMOCIONES: código RAVDESS -> nombre; EMOCIONES_ACTRICES: clave del archivo -> (código, nombre).
+from config import EMOCIONES, EMOCIONES_ACTRICES, FUENTE_DATOS, RUTA_CSV_OG
 
 RUTA_RAVDESS = Path("RAVDESS/Audio_Speech_Actors_01-24")
 RUTA_PRUEBA = Path("audio_espanol")
 
-RUTA_CSV = "caracteristicas_ravdess.csv"
-RUTA_CSV_PRUEBA = "caracteristicas_prueba.csv"
-
 if FUENTE_DATOS == "ACTRICES":
     RUTA_AUDIOS_ACTIVA = RUTA_PRUEBA
-    RUTA_CSV_ACTIVA = RUTA_CSV_PRUEBA
 elif FUENTE_DATOS == "RAVDESS":
     RUTA_AUDIOS_ACTIVA = RUTA_RAVDESS
-    RUTA_CSV_ACTIVA = RUTA_CSV
 else:
     raise ValueError('FUENTE_DATOS debe ser "ACTRICES" o "RAVDESS".')
-
-EMOCIONES = {
-    "01": "Neutral",
-    "03": "Felicidad",
-    "04": "Tristeza",
-    "05": "Enojo",
-}
-
-EMOCIONES_ACTRICES = {
-    "NEUTRALIDAD": ("01", "Neutral"),
-    "FELICIDAD": ("03", "Felicidad"),
-    "TRISTEZA": ("04", "Tristeza"),
-    "ENOJO": ("05", "Enojo"),
-}
+RUTA_CSV_ACTIVA = RUTA_CSV_OG
 
 # Frecuencia de muestreo para las características principales
 sr = 16000
@@ -460,7 +442,7 @@ def generar_csv_ravdess():
 
     print("\n===== PROCESAMIENTO FINALIZADO =====")
     print(f"Audios WAV totales: {len(archivos)}")
-    print(f"Audios procesados (4 emociones): {len(df)}")
+    print(f"Audios procesados ({df['emocion'].nunique()} emociones): {len(df)}")
     print(f"Audios con errores: {len(errores)}")
     print(f"Total de características numéricas: {len(otras_columnas)}")
     print(f"CSV generado: {RUTA_CSV_ACTIVA}")

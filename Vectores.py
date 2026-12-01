@@ -5,9 +5,12 @@
 
 import pandas as pd
 
-RUTA_ENTRADA = "caracteristicas_prueba.csv"
-RUTA_SALIDA_MFCC = "caracteristicas_prueba_mfcc.csv"
-RUTA_SALIDA_LPC = "caracteristicas_prueba_lpc.csv"
+from config import RUTA_CSV_LPC, RUTA_CSV_MFCC, RUTA_CSV_OG
+
+# Rutas del experimento activo (ver config.py).
+RUTA_ENTRADA = RUTA_CSV_OG
+RUTA_SALIDA_MFCC = RUTA_CSV_MFCC
+RUTA_SALIDA_LPC = RUTA_CSV_LPC
 
 
 def generar_vectores(

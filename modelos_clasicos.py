@@ -13,6 +13,7 @@ from sklearn.metrics import accuracy_score, f1_score
 from sklearn.preprocessing import StandardScaler
 
 from mlp import (
+    CARPETA_MODELOS,
     CLASES,
     RUTA_CSV_OG,
     RUTA_CSV_MFCC,
@@ -70,7 +71,7 @@ def ejecutar_pipeline(nombre_modelo, entrenar_modelo, predecir, ruta):
         raise ValueError(f"No se reconoce el archivo de características: {ruta}")
     vector = vectores[ruta]
     nombre = f"{nombre_modelo}_{vector}_{datetime.now().strftime('%Y%m%d')}"
-    carpeta = Path("models_prueba") / nombre
+    carpeta = CARPETA_MODELOS / nombre
     carpeta.mkdir(parents=True, exist_ok=True)
 
     with (carpeta / f"{nombre}_salida.txt").open("w", encoding="utf-8") as archivo:
