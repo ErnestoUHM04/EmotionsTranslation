@@ -6,7 +6,7 @@ Proyecto integral de clasificación de emociones en voces femeninas mediante apr
 
 El resultado del proyecto puede probarse desde la plataforma web:
 
-**https://traductorparaviejas.xyz/**
+**https://proyecto-xp3gahyrfa-uc.a.run.app/**
 
 La aplicación permite probar el flujo de clasificación con audio desde una interfaz web, sin necesidad de ejecutar localmente los scripts de entrenamiento.
 
@@ -123,6 +123,21 @@ RUTA_CSV = RUTA_CSV_MFCC
 ```
 
 También puedes elegir `RUTA_CSV_OG` o `RUTA_CSV_LPC`. Actualmente los cuatro scripts seleccionan LPC. Guarda el cambio y ejecuta el script normalmente; no se requiere un argumento de línea de comandos.
+
+## Validación cruzada por actriz
+
+Para evaluar de forma más estable la generalización a actrices no vistas, usa [validacion_cruzada.py](validacion_cruzada.py). El script soporta MLP, CNN, KNN y GMM con los vectores `ALL`, `MFCC` y `LPC`:
+
+```bash
+python validacion_cruzada.py MLP MFCC --folds 5
+python validacion_cruzada.py CNN MFCC --folds 5
+python validacion_cruzada.py KNN MFCC --folds 5
+python validacion_cruzada.py GMM ALL --folds 5
+```
+
+La división agrupa por actriz, de modo que ninguna voz aparece simultáneamente en entrenamiento y evaluación de un fold. La estandarización se ajusta dentro de cada fold. Para MLP y CNN también se reserva un segundo grupo de actrices para validación interna y parada temprana; nunca se usa para ajustar el escalador ni el modelo.
+
+Cada ejecución guarda un reporte JSON en `validacion_cruzada/` con las actrices evaluadas, matriz de confusión, exactitud y macro-F1 de cada fold, además de métricas OOF globales. Las configuraciones actuales se reutilizan desde `mlp.py`, `cnn.py`, `knn.py` y `gmm.py`.
 
 ## Nomenclatura y archivos guardados
 
