@@ -12,6 +12,7 @@ on:
       - "models/**"
       - "models_prueba/**"
       - "output_base/**"
+      - "output_base_espanol/**"
       - "oraciones.txt"
       - ".github/workflows/deploy-cloud-run.yml"
   workflow_dispatch:

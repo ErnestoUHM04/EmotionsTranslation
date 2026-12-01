@@ -33,6 +33,7 @@ COPY Caracteristicas.py /app/Caracteristicas.py
 COPY models /app/models
 COPY models_prueba /app/models_prueba
 COPY output_base /app/output_base
+COPY output_base_espanol /app/output_base_espanol
 COPY oraciones.txt /app/oraciones.txt
 COPY interfaz_bmw /app/interfaz_bmw
 

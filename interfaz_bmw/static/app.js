@@ -500,12 +500,13 @@ function updateCorpusLabels(hasSamples) {
 
 async function loadCorpusData(corpus = state.corpus) {
   const samplesEndpoint = corpus === "espanol" ? "/api/espanol/samples" : "/api/ravdess/samples";
-  const [mRes, sRes] = await Promise.all([
+  const [mRes, sRes, cRes] = await Promise.all([
     fetch(`/api/models?corpus=${encodeURIComponent(corpus)}`, { cache: "no-store" }).then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json();
     }),
     fetch(samplesEndpoint, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { samples: [], enabled: false })),
+    fetch(`/api/corpus/assets?corpus=${encodeURIComponent(corpus)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : { assets: [] })),
   ]);
 
   state.models = mRes.models || [];
@@ -517,6 +518,7 @@ async function loadCorpusData(corpus = state.corpus) {
   $$("#ravdessFilter .seg").forEach((x) => x.classList.toggle("active", x.dataset.f === "ALL"));
   renderModelsModal();
   if (hasSamples) renderSamples("ALL");
+  renderPlots(cRes.assets || []);
 }
 
 async function switchCorpus(nextCorpus) {
@@ -537,11 +539,7 @@ async function switchCorpus(nextCorpus) {
 
 async function initData() {
   try {
-    const [, cRes] = await Promise.all([
-      loadCorpusData(state.corpus),
-      fetch("/api/corpus/assets").then((r) => r.json()),
-    ]);
-    renderPlots(cRes.assets || []);
+    await loadCorpusData(state.corpus);
   } catch (e) {
     console.error(e);
   }

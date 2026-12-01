@@ -14,6 +14,8 @@
 !models_prueba/**
 !output_base
 !output_base/**
+!output_base_espanol
+!output_base_espanol/**
 !oraciones.txt
 
 # Excluir cachés y archivos temporales dentro de las rutas permitidas

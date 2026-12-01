@@ -17,6 +17,7 @@ MODELS_ESPANOL_DIR = PROJECT_DIR / "models_prueba"
 RAVDESS_DIR = PROJECT_DIR / "RAVDESS" / "Audio_Speech_Actors_01-24"
 AUDIO_ESPANOL_DIR = PROJECT_DIR / "audio_espanol"
 OUTPUT_BASE_DIR = PROJECT_DIR / "output_base"
+OUTPUT_BASE_ESPANOL_DIR = PROJECT_DIR / "output_base_espanol"
 ORACIONES_PATH = PROJECT_DIR / "oraciones.txt"
 
 EMOCION_CODIGOS = {
@@ -413,11 +414,13 @@ def read_oraciones() -> dict[str, list[str]]:
     return {k: v for k, v in sections.items() if v}
 
 
-def list_output_base_assets() -> list[dict[str, str]]:
-    if not OUTPUT_BASE_DIR.exists():
+def list_output_base_assets(corpus: str = "espanol") -> list[dict[str, str]]:
+    key = (corpus or "espanol").strip().lower()
+    base_dir = OUTPUT_BASE_ESPANOL_DIR if key == "espanol" and OUTPUT_BASE_ESPANOL_DIR.exists() else OUTPUT_BASE_DIR
+    if not base_dir.exists():
         return []
     assets = []
-    for f in sorted(OUTPUT_BASE_DIR.iterdir()):
+    for f in sorted(base_dir.iterdir()):
         if f.suffix.lower() in {".png", ".jpg", ".jpeg"}:
-            assets.append({"name": f.name, "url": f"/api/corpus/asset/{f.name}"})
+            assets.append({"name": f.name, "url": f"/api/corpus/asset/{f.name}?corpus={key}"})
     return assets

@@ -18,6 +18,7 @@ from model_registry import (
     MODELS_DIR,
     MODELS_ESPANOL_DIR,
     OUTPUT_BASE_DIR,
+    OUTPUT_BASE_ESPANOL_DIR,
     RAVDESS_DIR,
     ModelRegistry,
     list_espanol_samples,
@@ -142,20 +143,24 @@ def get_oraciones():
 
 
 @app.get("/api/corpus/assets")
-def get_corpus_assets():
+def get_corpus_assets(corpus: str = Query("espanol")):
+    key = (corpus or "espanol").strip().lower()
+    base_dir = OUTPUT_BASE_ESPANOL_DIR if key == "espanol" and OUTPUT_BASE_ESPANOL_DIR.exists() else OUTPUT_BASE_DIR
     summary_text = ""
-    salida = OUTPUT_BASE_DIR / "salida.txt"
+    salida = base_dir / "salida.txt"
     if salida.exists():
         summary_text = salida.read_text(encoding="utf-8", errors="replace")
-    return {"assets": list_output_base_assets(), "summary": summary_text}
+    return {"corpus": key, "assets": list_output_base_assets(key), "summary": summary_text}
 
 
 @app.get("/api/corpus/asset/{filename}")
-def get_corpus_asset(filename: str):
-    target = (OUTPUT_BASE_DIR / filename).resolve()
-    if not str(target).startswith(str(OUTPUT_BASE_DIR.resolve())) or not target.exists():
+def get_corpus_asset(filename: str, corpus: str = Query("espanol")):
+    key = (corpus or "espanol").strip().lower()
+    base_dir = OUTPUT_BASE_ESPANOL_DIR if key == "espanol" and OUTPUT_BASE_ESPANOL_DIR.exists() else OUTPUT_BASE_DIR
+    target = (base_dir / filename).resolve()
+    if not str(target).startswith(str(base_dir.resolve())) or not target.exists():
         raise HTTPException(status_code=404, detail="Recurso no encontrado")
-    return FileResponse(target, media_type="image/png")
+    return FileResponse(target, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 def _build_prediction_response(
