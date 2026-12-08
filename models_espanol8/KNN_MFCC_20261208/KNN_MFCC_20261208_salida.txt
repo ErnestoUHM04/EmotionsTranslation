@@ -1,0 +1,40 @@
+Entrenamiento: 640 audios, actrices [4, 5, 7, 8, 9, 10, 11, 12, 14, 17]
+Validación: 192 audios, actrices [3, 13, 15]
+Prueba: 256 audios, actrices [1, 2, 6, 16]
+Vector KNN: caracteristicas_espanol8_mfcc.csv
+Configuración KNN validada por actriz: {'k_caracteristicas': 'all', 'shrinkage_lda': 0.6, 'n_neighbors': 35, 'weights': 'uniform', 'metric': 'euclidean'}
+
+Exactitud en entrenamiento: 0.4813
+Exactitud en validación: 0.2031
+Exactitud en prueba: 0.2031
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Calma  Felicidad  Tristeza  Enojo  Miedo  Asco  Sorpresa
+Neutral         12      4          1         4      0      8     3         0
+Calma           12      3          0         7      0      9     1         0
+Felicidad        5      2          7         7      3      2     3         3
+Tristeza        10      4          0        10      0      7     1         0
+Enojo            8      7          0         4      2      9     2         0
+Miedo            9      3          0         7      3      7     1         2
+Asco             5      7          0         6      2      6     6         0
+Sorpresa         3      5          4         6      4      4     1         5
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.1875    0.3750    0.2500        32
+       Calma     0.0857    0.0938    0.0896        32
+   Felicidad     0.5833    0.2188    0.3182        32
+    Tristeza     0.1961    0.3125    0.2410        32
+       Enojo     0.1429    0.0625    0.0870        32
+       Miedo     0.1346    0.2188    0.1667        32
+        Asco     0.3333    0.1875    0.2400        32
+    Sorpresa     0.5000    0.1562    0.2381        32
+
+    accuracy                         0.2031       256
+   macro avg     0.2704    0.2031    0.2038       256
+weighted avg     0.2704    0.2031    0.2038       256
+
+Figura de la matriz de confusión guardada en: models_espanol8/KNN_MFCC_20261208/KNN_MFCC_20261208_matriz_confusion.png
+
+Modelo y salida guardados en: models_espanol8/KNN_MFCC_20261208

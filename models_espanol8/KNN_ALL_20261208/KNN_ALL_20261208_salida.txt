@@ -1,0 +1,40 @@
+Entrenamiento: 640 audios, actrices [4, 5, 7, 8, 9, 10, 11, 12, 14, 17]
+Validación: 192 audios, actrices [3, 13, 15]
+Prueba: 256 audios, actrices [1, 2, 6, 16]
+Vector KNN: caracteristicas_espanol8.csv
+Configuración KNN validada por actriz: {'k_caracteristicas': 50, 'shrinkage_lda': 'auto', 'n_neighbors': 27, 'weights': 'uniform', 'metric': 'euclidean'}
+
+Exactitud en entrenamiento: 0.4016
+Exactitud en validación: 0.2135
+Exactitud en prueba: 0.1953
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Calma  Felicidad  Tristeza  Enojo  Miedo  Asco  Sorpresa
+Neutral         13      5          2         7      0      4     1         0
+Calma           13      5          0        11      0      2     1         0
+Felicidad        5      8          5         9      1      1     2         1
+Tristeza        12      1          0        14      0      5     0         0
+Enojo           12      5          0         9      2      4     0         0
+Miedo            7      6          0        13      0      4     1         1
+Asco             4      9          1        12      0      1     5         0
+Sorpresa         7      9          3         8      1      2     0         2
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.1781    0.4062    0.2476        32
+       Calma     0.1042    0.1562    0.1250        32
+   Felicidad     0.4545    0.1562    0.2326        32
+    Tristeza     0.1687    0.4375    0.2435        32
+       Enojo     0.5000    0.0625    0.1111        32
+       Miedo     0.1739    0.1250    0.1455        32
+        Asco     0.5000    0.1562    0.2381        32
+    Sorpresa     0.5000    0.0625    0.1111        32
+
+    accuracy                         0.1953       256
+   macro avg     0.3224    0.1953    0.1818       256
+weighted avg     0.3224    0.1953    0.1818       256
+
+Figura de la matriz de confusión guardada en: models_espanol8/KNN_ALL_20261208/KNN_ALL_20261208_matriz_confusion.png
+
+Modelo y salida guardados en: models_espanol8/KNN_ALL_20261208
