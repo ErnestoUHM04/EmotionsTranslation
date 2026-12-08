@@ -1,0 +1,34 @@
+Entrenamiento: 320 audios, actrices [4, 5, 7, 8, 9, 10, 11, 12, 14, 17]
+Validación: 96 audios, actrices [3, 13, 15]
+Prueba: 128 audios, actrices [1, 2, 6, 16]
+GMM Neutral: 80 muestras, 2 componentes (diag, reg=0.4), 5 iteraciones, prior=0.2500
+GMM Felicidad: 80 muestras, 2 componentes (diag, reg=0.4), 4 iteraciones, prior=0.2500
+GMM Tristeza: 80 muestras, 2 componentes (diag, reg=0.4), 10 iteraciones, prior=0.2500
+GMM Enojo: 80 muestras, 2 componentes (diag, reg=0.4), 22 iteraciones, prior=0.2500
+
+Exactitud en entrenamiento: 0.6406
+Exactitud en validación: 0.4271
+Exactitud en prueba: 0.4219
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Felicidad  Tristeza  Enojo
+Neutral         20          1         9      2
+Felicidad        7          8         9      8
+Tristeza        10          0        17      5
+Enojo           12          2         9      9
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.4082    0.6250    0.4938        32
+   Felicidad     0.7273    0.2500    0.3721        32
+    Tristeza     0.3864    0.5312    0.4474        32
+       Enojo     0.3750    0.2812    0.3214        32
+
+    accuracy                         0.4219       128
+   macro avg     0.4742    0.4219    0.4087       128
+weighted avg     0.4742    0.4219    0.4087       128
+
+Figura de la matriz de confusión guardada en: models_prueba/GMM_MFCC_20261208/GMM_MFCC_20261208_matriz_confusion.png
+
+Modelo y salida guardados en: models_prueba/GMM_MFCC_20261208

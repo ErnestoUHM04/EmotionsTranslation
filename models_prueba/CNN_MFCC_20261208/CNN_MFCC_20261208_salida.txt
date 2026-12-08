@@ -1,0 +1,204 @@
+Semilla de división: 42
+Semilla del modelo CNN: 42
+Entrenamiento: 320 audios, actrices [4, 5, 7, 8, 9, 10, 11, 12, 14, 17]
+Validación: 96 audios, actrices [3, 13, 15]
+Prueba: 128 audios, actrices [1, 2, 6, 16]
+[1mModel: "functional_1"[0m
+┏━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┓
+┃[1m [0m[1mLayer (type)      [0m[1m [0m┃[1m [0m[1mOutput Shape    [0m[1m [0m┃[1m [0m[1m   Param #[0m[1m [0m┃[1m [0m[1mConnected to    [0m[1m [0m┃
+┡━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━┩
+│ input_layer_1      │ ([38;5;45mNone[0m, [38;5;34m42[0m, [38;5;34m1[0m)    │          [38;5;34m0[0m │ -                │
+│ ([38;5;33mInputLayer[0m)       │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ gaussian_noise_1   │ ([38;5;45mNone[0m, [38;5;34m42[0m, [38;5;34m1[0m)    │          [38;5;34m0[0m │ input_layer_1[[38;5;34m0[0m… │
+│ ([38;5;33mGaussianNoise[0m)    │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ conv1d_2 ([38;5;33mConv1D[0m)  │ ([38;5;45mNone[0m, [38;5;34m42[0m, [38;5;34m16[0m)   │         [38;5;34m96[0m │ gaussian_noise_… │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ batch_normalizati… │ ([38;5;45mNone[0m, [38;5;34m42[0m, [38;5;34m16[0m)   │         [38;5;34m64[0m │ conv1d_2[[38;5;34m0[0m][[38;5;34m0[0m]   │
+│ ([38;5;33mBatchNormalizati…[0m │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ average_pooling1d… │ ([38;5;45mNone[0m, [38;5;34m21[0m, [38;5;34m16[0m)   │          [38;5;34m0[0m │ batch_normaliza… │
+│ ([38;5;33mAveragePooling1D[0m) │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ spatial_dropout1d… │ ([38;5;45mNone[0m, [38;5;34m21[0m, [38;5;34m16[0m)   │          [38;5;34m0[0m │ average_pooling… │
+│ ([38;5;33mSpatialDropout1D[0m) │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ conv1d_3 ([38;5;33mConv1D[0m)  │ ([38;5;45mNone[0m, [38;5;34m21[0m, [38;5;34m24[0m)   │      [38;5;34m1,176[0m │ spatial_dropout… │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ batch_normalizati… │ ([38;5;45mNone[0m, [38;5;34m21[0m, [38;5;34m24[0m)   │         [38;5;34m96[0m │ conv1d_3[[38;5;34m0[0m][[38;5;34m0[0m]   │
+│ ([38;5;33mBatchNormalizati…[0m │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ average_pooling1d… │ ([38;5;45mNone[0m, [38;5;34m10[0m, [38;5;34m24[0m)   │          [38;5;34m0[0m │ batch_normaliza… │
+│ ([38;5;33mAveragePooling1D[0m) │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ flatten_2          │ ([38;5;45mNone[0m, [38;5;34m240[0m)      │          [38;5;34m0[0m │ average_pooling… │
+│ ([38;5;33mFlatten[0m)          │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ dropout_3          │ ([38;5;45mNone[0m, [38;5;34m240[0m)      │          [38;5;34m0[0m │ flatten_2[[38;5;34m0[0m][[38;5;34m0[0m]  │
+│ ([38;5;33mDropout[0m)          │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ dense_3 ([38;5;33mDense[0m)    │ ([38;5;45mNone[0m, [38;5;34m20[0m)       │      [38;5;34m4,820[0m │ dropout_3[[38;5;34m0[0m][[38;5;34m0[0m]  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ flatten_3          │ ([38;5;45mNone[0m, [38;5;34m42[0m)       │          [38;5;34m0[0m │ gaussian_noise_… │
+│ ([38;5;33mFlatten[0m)          │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ dropout_4          │ ([38;5;45mNone[0m, [38;5;34m20[0m)       │          [38;5;34m0[0m │ dense_3[[38;5;34m0[0m][[38;5;34m0[0m]    │
+│ ([38;5;33mDropout[0m)          │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ dropout_5          │ ([38;5;45mNone[0m, [38;5;34m42[0m)       │          [38;5;34m0[0m │ flatten_3[[38;5;34m0[0m][[38;5;34m0[0m]  │
+│ ([38;5;33mDropout[0m)          │                  │            │                  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ dense_4 ([38;5;33mDense[0m)    │ ([38;5;45mNone[0m, [38;5;34m4[0m)        │         [38;5;34m84[0m │ dropout_4[[38;5;34m0[0m][[38;5;34m0[0m]  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ dense_5 ([38;5;33mDense[0m)    │ ([38;5;45mNone[0m, [38;5;34m4[0m)        │        [38;5;34m172[0m │ dropout_5[[38;5;34m0[0m][[38;5;34m0[0m]  │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ add_1 ([38;5;33mAdd[0m)        │ ([38;5;45mNone[0m, [38;5;34m4[0m)        │          [38;5;34m0[0m │ dense_4[[38;5;34m0[0m][[38;5;34m0[0m],   │
+│                    │                  │            │ dense_5[[38;5;34m0[0m][[38;5;34m0[0m]    │
+├────────────────────┼──────────────────┼────────────┼──────────────────┤
+│ activation_1       │ ([38;5;45mNone[0m, [38;5;34m4[0m)        │          [38;5;34m0[0m │ add_1[[38;5;34m0[0m][[38;5;34m0[0m]      │
+│ ([38;5;33mActivation[0m)       │                  │            │                  │
+└────────────────────┴──────────────────┴────────────┴──────────────────┘
+[1m Total params: [0m[38;5;34m6,508[0m (25.42 KB)
+[1m Trainable params: [0m[38;5;34m6,428[0m (25.11 KB)
+[1m Non-trainable params: [0m[38;5;34m80[0m (320.00 B)
+Epoch 1/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m12s[0m 933ms/step - accuracy: 0.0833 - loss: 6.2627 - sparse_categorical_crossentropy: 3.9614[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m1s[0m 10ms/step - accuracy: 0.2500 - loss: 5.1206 - sparse_categorical_crossentropy: 2.8441 - val_accuracy: 0.2292 - val_loss: 4.6731 - val_sparse_categorical_crossentropy: 2.4276 - learning_rate: 8.0000e-04
+Epoch 2/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3750 - loss: 4.4997 - sparse_categorical_crossentropy: 2.2543[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.2781 - loss: 4.8311 - sparse_categorical_crossentropy: 2.6093 - val_accuracy: 0.2396 - val_loss: 4.5349 - val_sparse_categorical_crossentropy: 2.3426 - learning_rate: 8.0000e-04
+Epoch 3/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.3750 - loss: 4.1506 - sparse_categorical_crossentropy: 1.9584[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3344 - loss: 4.4869 - sparse_categorical_crossentropy: 2.3173 - val_accuracy: 0.2604 - val_loss: 4.3996 - val_sparse_categorical_crossentropy: 2.2585 - learning_rate: 8.0000e-04
+Epoch 4/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4583 - loss: 3.6838 - sparse_categorical_crossentropy: 1.5426[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3562 - loss: 4.2209 - sparse_categorical_crossentropy: 2.1018 - val_accuracy: 0.2708 - val_loss: 4.2744 - val_sparse_categorical_crossentropy: 2.1833 - learning_rate: 8.0000e-04
+Epoch 5/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.2917 - loss: 4.1189 - sparse_categorical_crossentropy: 2.0278[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.2937 - loss: 4.2943 - sparse_categorical_crossentropy: 2.2252 - val_accuracy: 0.2708 - val_loss: 4.1746 - val_sparse_categorical_crossentropy: 2.1332 - learning_rate: 8.0000e-04
+Epoch 6/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.2083 - loss: 4.2817 - sparse_categorical_crossentropy: 2.2404[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3063 - loss: 4.1396 - sparse_categorical_crossentropy: 2.1196 - val_accuracy: 0.2708 - val_loss: 4.0790 - val_sparse_categorical_crossentropy: 2.0861 - learning_rate: 8.0000e-04
+Epoch 7/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.1667 - loss: 4.6066 - sparse_categorical_crossentropy: 2.6137[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.2969 - loss: 4.0485 - sparse_categorical_crossentropy: 2.0769 - val_accuracy: 0.2604 - val_loss: 3.9735 - val_sparse_categorical_crossentropy: 2.0286 - learning_rate: 8.0000e-04
+Epoch 8/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 3.6306 - sparse_categorical_crossentropy: 1.6856[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3156 - loss: 3.9820 - sparse_categorical_crossentropy: 2.0576 - val_accuracy: 0.2604 - val_loss: 3.8942 - val_sparse_categorical_crossentropy: 1.9958 - learning_rate: 8.0000e-04
+Epoch 9/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4167 - loss: 3.8494 - sparse_categorical_crossentropy: 1.9510[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3719 - loss: 3.7482 - sparse_categorical_crossentropy: 1.8704 - val_accuracy: 0.2708 - val_loss: 3.7573 - val_sparse_categorical_crossentropy: 1.9048 - learning_rate: 8.0000e-04
+Epoch 10/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 4.2301 - sparse_categorical_crossentropy: 2.3776[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3688 - loss: 3.7357 - sparse_categorical_crossentropy: 1.9029 - val_accuracy: 0.2708 - val_loss: 3.6510 - val_sparse_categorical_crossentropy: 1.8426 - learning_rate: 8.0000e-04
+Epoch 11/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.3750 - loss: 3.3951 - sparse_categorical_crossentropy: 1.5867[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3594 - loss: 3.5921 - sparse_categorical_crossentropy: 1.8025 - val_accuracy: 0.2812 - val_loss: 3.5582 - val_sparse_categorical_crossentropy: 1.7922 - learning_rate: 8.0000e-04
+Epoch 12/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3750 - loss: 3.5175 - sparse_categorical_crossentropy: 1.7515[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3406 - loss: 3.5910 - sparse_categorical_crossentropy: 1.8436 - val_accuracy: 0.2917 - val_loss: 3.4809 - val_sparse_categorical_crossentropy: 1.7569 - learning_rate: 8.0000e-04
+Epoch 13/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 3.4272 - sparse_categorical_crossentropy: 1.7033[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.3250 - loss: 3.5150 - sparse_categorical_crossentropy: 1.8088 - val_accuracy: 0.2917 - val_loss: 3.4403 - val_sparse_categorical_crossentropy: 1.7568 - learning_rate: 8.0000e-04
+Epoch 14/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 3.3848 - sparse_categorical_crossentropy: 1.7014[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3812 - loss: 3.3140 - sparse_categorical_crossentropy: 1.6484 - val_accuracy: 0.2812 - val_loss: 3.3787 - val_sparse_categorical_crossentropy: 1.7352 - learning_rate: 8.0000e-04
+Epoch 15/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 3.5472 - sparse_categorical_crossentropy: 1.9038[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3719 - loss: 3.2594 - sparse_categorical_crossentropy: 1.6333 - val_accuracy: 0.2812 - val_loss: 3.2851 - val_sparse_categorical_crossentropy: 1.6808 - learning_rate: 8.0000e-04
+Epoch 16/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5417 - loss: 2.9694 - sparse_categorical_crossentropy: 1.3652[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3969 - loss: 3.1866 - sparse_categorical_crossentropy: 1.5992 - val_accuracy: 0.2812 - val_loss: 3.1983 - val_sparse_categorical_crossentropy: 1.6320 - learning_rate: 8.0000e-04
+Epoch 17/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 3.3433 - sparse_categorical_crossentropy: 1.7770[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3281 - loss: 3.2399 - sparse_categorical_crossentropy: 1.6904 - val_accuracy: 0.2812 - val_loss: 3.1403 - val_sparse_categorical_crossentropy: 1.6119 - learning_rate: 8.0000e-04
+Epoch 18/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5000 - loss: 2.6303 - sparse_categorical_crossentropy: 1.1018[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4000 - loss: 3.0550 - sparse_categorical_crossentropy: 1.5426 - val_accuracy: 0.2917 - val_loss: 3.0576 - val_sparse_categorical_crossentropy: 1.5653 - learning_rate: 8.0000e-04
+Epoch 19/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.2917 - loss: 3.1102 - sparse_categorical_crossentropy: 1.6179[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3938 - loss: 3.0319 - sparse_categorical_crossentropy: 1.5553 - val_accuracy: 0.3125 - val_loss: 2.9869 - val_sparse_categorical_crossentropy: 1.5301 - learning_rate: 8.0000e-04
+Epoch 20/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4167 - loss: 2.6428 - sparse_categorical_crossentropy: 1.1859[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3750 - loss: 2.9730 - sparse_categorical_crossentropy: 1.5315 - val_accuracy: 0.3229 - val_loss: 2.9404 - val_sparse_categorical_crossentropy: 1.5182 - learning_rate: 8.0000e-04
+Epoch 21/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 3.0043 - sparse_categorical_crossentropy: 1.5822[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4125 - loss: 2.7733 - sparse_categorical_crossentropy: 1.3661 - val_accuracy: 0.3229 - val_loss: 2.9025 - val_sparse_categorical_crossentropy: 1.5137 - learning_rate: 8.0000e-04
+Epoch 22/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 3.1130 - sparse_categorical_crossentropy: 1.7241[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4094 - loss: 2.8520 - sparse_categorical_crossentropy: 1.4777 - val_accuracy: 0.3438 - val_loss: 2.8494 - val_sparse_categorical_crossentropy: 1.4933 - learning_rate: 8.0000e-04
+Epoch 23/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4583 - loss: 2.5287 - sparse_categorical_crossentropy: 1.1726[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4219 - loss: 2.7616 - sparse_categorical_crossentropy: 1.4198 - val_accuracy: 0.3646 - val_loss: 2.7781 - val_sparse_categorical_crossentropy: 1.4543 - learning_rate: 8.0000e-04
+Epoch 24/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3333 - loss: 2.7857 - sparse_categorical_crossentropy: 1.4620[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4313 - loss: 2.6675 - sparse_categorical_crossentropy: 1.3574 - val_accuracy: 0.3750 - val_loss: 2.7327 - val_sparse_categorical_crossentropy: 1.4396 - learning_rate: 8.0000e-04
+Epoch 25/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5417 - loss: 2.4455 - sparse_categorical_crossentropy: 1.1525[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4656 - loss: 2.5956 - sparse_categorical_crossentropy: 1.3161 - val_accuracy: 0.3542 - val_loss: 2.7022 - val_sparse_categorical_crossentropy: 1.4397 - learning_rate: 8.0000e-04
+Epoch 26/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4167 - loss: 2.6611 - sparse_categorical_crossentropy: 1.3987[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3844 - loss: 2.6818 - sparse_categorical_crossentropy: 1.4329 - val_accuracy: 0.3646 - val_loss: 2.6647 - val_sparse_categorical_crossentropy: 1.4330 - learning_rate: 8.0000e-04
+Epoch 27/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 6ms/step - accuracy: 0.5833 - loss: 2.3887 - sparse_categorical_crossentropy: 1.1570[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4375 - loss: 2.4775 - sparse_categorical_crossentropy: 1.2591 - val_accuracy: 0.3646 - val_loss: 2.6296 - val_sparse_categorical_crossentropy: 1.4278 - learning_rate: 8.0000e-04
+Epoch 28/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3750 - loss: 2.3437 - sparse_categorical_crossentropy: 1.1419[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4469 - loss: 2.4976 - sparse_categorical_crossentropy: 1.3084 - val_accuracy: 0.3542 - val_loss: 2.6034 - val_sparse_categorical_crossentropy: 1.4302 - learning_rate: 8.0000e-04
+Epoch 29/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5417 - loss: 2.6989 - sparse_categorical_crossentropy: 1.5257[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4781 - loss: 2.4422 - sparse_categorical_crossentropy: 1.2813 - val_accuracy: 0.3646 - val_loss: 2.5806 - val_sparse_categorical_crossentropy: 1.4351 - learning_rate: 8.0000e-04
+Epoch 30/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5417 - loss: 2.1587 - sparse_categorical_crossentropy: 1.0133[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.3969 - loss: 2.4971 - sparse_categorical_crossentropy: 1.3639 - val_accuracy: 0.3854 - val_loss: 2.5525 - val_sparse_categorical_crossentropy: 1.4350 - learning_rate: 8.0000e-04
+Epoch 31/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 6ms/step - accuracy: 0.4167 - loss: 2.2920 - sparse_categorical_crossentropy: 1.1745[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4375 - loss: 2.4318 - sparse_categorical_crossentropy: 1.3267 - val_accuracy: 0.3958 - val_loss: 2.5114 - val_sparse_categorical_crossentropy: 1.4218 - learning_rate: 8.0000e-04
+Epoch 32/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5000 - loss: 2.1251 - sparse_categorical_crossentropy: 1.0355[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4563 - loss: 2.3415 - sparse_categorical_crossentropy: 1.2633 - val_accuracy: 0.3958 - val_loss: 2.4830 - val_sparse_categorical_crossentropy: 1.4194 - learning_rate: 8.0000e-04
+Epoch 33/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5000 - loss: 2.2791 - sparse_categorical_crossentropy: 1.2155[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4844 - loss: 2.2919 - sparse_categorical_crossentropy: 1.2395 - val_accuracy: 0.3854 - val_loss: 2.4627 - val_sparse_categorical_crossentropy: 1.4244 - learning_rate: 8.0000e-04
+Epoch 34/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5417 - loss: 2.2092 - sparse_categorical_crossentropy: 1.1709[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4750 - loss: 2.2408 - sparse_categorical_crossentropy: 1.2137 - val_accuracy: 0.3854 - val_loss: 2.4315 - val_sparse_categorical_crossentropy: 1.4183 - learning_rate: 8.0000e-04
+Epoch 35/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5833 - loss: 2.1078 - sparse_categorical_crossentropy: 1.0946[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4531 - loss: 2.2532 - sparse_categorical_crossentropy: 1.2504 - val_accuracy: 0.4271 - val_loss: 2.3994 - val_sparse_categorical_crossentropy: 1.4100 - learning_rate: 8.0000e-04
+Epoch 36/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5000 - loss: 1.9490 - sparse_categorical_crossentropy: 0.9596[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 5ms/step - accuracy: 0.4844 - loss: 2.2045 - sparse_categorical_crossentropy: 1.2254 - val_accuracy: 0.4479 - val_loss: 2.3762 - val_sparse_categorical_crossentropy: 1.4104 - learning_rate: 8.0000e-04
+Epoch 37/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 17ms/step - accuracy: 0.7083 - loss: 1.8926 - sparse_categorical_crossentropy: 0.9268[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.4875 - loss: 2.1758 - sparse_categorical_crossentropy: 1.2203 - val_accuracy: 0.4479 - val_loss: 2.3459 - val_sparse_categorical_crossentropy: 1.4035 - learning_rate: 8.0000e-04
+Epoch 38/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5000 - loss: 2.1252 - sparse_categorical_crossentropy: 1.1828[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 4ms/step - accuracy: 0.4875 - loss: 2.1003 - sparse_categorical_crossentropy: 1.1679 - val_accuracy: 0.4479 - val_loss: 2.3088 - val_sparse_categorical_crossentropy: 1.3889 - learning_rate: 8.0000e-04
+Epoch 39/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5417 - loss: 1.9571 - sparse_categorical_crossentropy: 1.0372[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4812 - loss: 2.0901 - sparse_categorical_crossentropy: 1.1799 - val_accuracy: 0.4167 - val_loss: 2.2793 - val_sparse_categorical_crossentropy: 1.3811 - learning_rate: 8.0000e-04
+Epoch 40/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 9ms/step - accuracy: 0.4583 - loss: 1.9226 - sparse_categorical_crossentropy: 1.0245[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4844 - loss: 2.0619 - sparse_categorical_crossentropy: 1.1731 - val_accuracy: 0.4167 - val_loss: 2.2591 - val_sparse_categorical_crossentropy: 1.3821 - learning_rate: 8.0000e-04
+Epoch 41/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 9ms/step - accuracy: 0.7083 - loss: 1.8104 - sparse_categorical_crossentropy: 0.9334[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4844 - loss: 2.0327 - sparse_categorical_crossentropy: 1.1651 - val_accuracy: 0.4167 - val_loss: 2.2426 - val_sparse_categorical_crossentropy: 1.3866 - learning_rate: 8.0000e-04
+Epoch 42/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 9ms/step - accuracy: 0.6667 - loss: 1.5894 - sparse_categorical_crossentropy: 0.7334[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.5000 - loss: 1.9807 - sparse_categorical_crossentropy: 1.1336 - val_accuracy: 0.4271 - val_loss: 2.2337 - val_sparse_categorical_crossentropy: 1.3981 - learning_rate: 8.0000e-04
+Epoch 43/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 10ms/step - accuracy: 0.5000 - loss: 1.7691 - sparse_categorical_crossentropy: 0.9334[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 3ms/step - accuracy: 0.4906 - loss: 1.9576 - sparse_categorical_crossentropy: 1.1307 - val_accuracy: 0.4271 - val_loss: 2.2229 - val_sparse_categorical_crossentropy: 1.4072 - learning_rate: 8.0000e-04
+Epoch 44/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.6250 - loss: 1.9037 - sparse_categorical_crossentropy: 1.0880[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 5ms/step - accuracy: 0.4875 - loss: 1.9549 - sparse_categorical_crossentropy: 1.1477 - val_accuracy: 0.4271 - val_loss: 2.1985 - val_sparse_categorical_crossentropy: 1.4019 - learning_rate: 8.0000e-04
+Epoch 45/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.7083 - loss: 1.5775 - sparse_categorical_crossentropy: 0.7809
+Epoch 45: ReduceLROnPlateau reducing learning rate to 0.00039999998989515007.
+[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4594 - loss: 1.9270 - sparse_categorical_crossentropy: 1.1387 - val_accuracy: 0.4375 - val_loss: 2.1693 - val_sparse_categorical_crossentropy: 1.3917 - learning_rate: 8.0000e-04
+Epoch 46/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5000 - loss: 1.9217 - sparse_categorical_crossentropy: 1.1440[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4625 - loss: 1.9461 - sparse_categorical_crossentropy: 1.1728 - val_accuracy: 0.4271 - val_loss: 2.1599 - val_sparse_categorical_crossentropy: 1.3920 - learning_rate: 4.0000e-04
+Epoch 47/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 8ms/step - accuracy: 0.5417 - loss: 1.7617 - sparse_categorical_crossentropy: 0.9938[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.5125 - loss: 1.8768 - sparse_categorical_crossentropy: 1.1131 - val_accuracy: 0.4271 - val_loss: 2.1514 - val_sparse_categorical_crossentropy: 1.3930 - learning_rate: 4.0000e-04
+Epoch 48/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4583 - loss: 1.8584 - sparse_categorical_crossentropy: 1.1000[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4781 - loss: 1.9243 - sparse_categorical_crossentropy: 1.1699 - val_accuracy: 0.4271 - val_loss: 2.1423 - val_sparse_categorical_crossentropy: 1.3931 - learning_rate: 4.0000e-04
+Epoch 49/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.6667 - loss: 1.8093 - sparse_categorical_crossentropy: 1.0601[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.5094 - loss: 1.8353 - sparse_categorical_crossentropy: 1.0902 - val_accuracy: 0.4271 - val_loss: 2.1301 - val_sparse_categorical_crossentropy: 1.3901 - learning_rate: 4.0000e-04
+Epoch 50/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4583 - loss: 1.7977 - sparse_categorical_crossentropy: 1.0578[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.5125 - loss: 1.8402 - sparse_categorical_crossentropy: 1.1043 - val_accuracy: 0.4271 - val_loss: 2.1224 - val_sparse_categorical_crossentropy: 1.3915 - learning_rate: 4.0000e-04
+Epoch 51/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5833 - loss: 1.8128 - sparse_categorical_crossentropy: 1.0818
+Epoch 51: ReduceLROnPlateau reducing learning rate to 0.00019999999494757503.
+[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.4969 - loss: 1.8797 - sparse_categorical_crossentropy: 1.1528 - val_accuracy: 0.4271 - val_loss: 2.1135 - val_sparse_categorical_crossentropy: 1.3915 - learning_rate: 4.0000e-04
+Epoch 52/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.4583 - loss: 1.7945 - sparse_categorical_crossentropy: 1.0725[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.5375 - loss: 1.8277 - sparse_categorical_crossentropy: 1.1077 - val_accuracy: 0.4271 - val_loss: 2.1081 - val_sparse_categorical_crossentropy: 1.3905 - learning_rate: 2.0000e-04
+Epoch 53/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.5833 - loss: 1.7745 - sparse_categorical_crossentropy: 1.0569[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.5312 - loss: 1.7916 - sparse_categorical_crossentropy: 1.0760 - val_accuracy: 0.4375 - val_loss: 2.1044 - val_sparse_categorical_crossentropy: 1.3912 - learning_rate: 2.0000e-04
+Epoch 54/85
+[1m 1/14[0m [32m━[0m[37m━━━━━━━━━━━━━━━━━━━[0m [1m0s[0m 7ms/step - accuracy: 0.3750 - loss: 1.9376 - sparse_categorical_crossentropy: 1.2244[1m14/14[0m [32m━━━━━━━━━━━━━━━━━━━━[0m[37m[0m [1m0s[0m 2ms/step - accuracy: 0.5031 - loss: 1.8519 - sparse_categorical_crossentropy: 1.1407 - val_accuracy: 0.4375 - val_loss: 2.1006 - val_sparse_categorical_crossentropy: 1.3919 - learning_rate: 2.0000e-04
+
+Exactitud en entrenamiento: 0.6062 (CE=0.9760)
+Exactitud en validación: 0.4167 (CE=1.3811)
+Pérdida en prueba: 1.3410
+Exactitud en prueba: 0.3906
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Felicidad  Tristeza  Enojo
+Neutral         19          0        11      2
+Felicidad        6          6        10     10
+Tristeza        10          0        17      5
+Enojo           10          3        11      8
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.4222    0.5938    0.4935        32
+   Felicidad     0.6667    0.1875    0.2927        32
+    Tristeza     0.3469    0.5312    0.4198        32
+       Enojo     0.3200    0.2500    0.2807        32
+
+    accuracy                         0.3906       128
+   macro avg     0.4390    0.3906    0.3717       128
+weighted avg     0.4390    0.3906    0.3717       128
+
+Figura de la matriz de confusión guardada en: models_prueba/CNN_MFCC_20261208/CNN_MFCC_20261208_matriz_confusion.png
+
+Modelo y salida guardados en: models_prueba/CNN_MFCC_20261208

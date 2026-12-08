@@ -1,0 +1,32 @@
+Entrenamiento: 320 audios, actrices [4, 5, 7, 8, 9, 10, 11, 12, 14, 17]
+Validación: 96 audios, actrices [3, 13, 15]
+Prueba: 128 audios, actrices [1, 2, 6, 16]
+Vector KNN: caracteristicas_prueba.csv
+Configuración KNN validada por actriz: {'k_caracteristicas': 50, 'shrinkage_lda': 'auto', 'n_neighbors': 27, 'weights': 'uniform', 'metric': 'euclidean'}
+
+Exactitud en entrenamiento: 0.6375
+Exactitud en validación: 0.4167
+Exactitud en prueba: 0.4141
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Felicidad  Tristeza  Enojo
+Neutral         13          3        12      4
+Felicidad        5          9        12      6
+Tristeza        10          0        21      1
+Enojo           11          0        11     10
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.3333    0.4062    0.3662        32
+   Felicidad     0.7500    0.2812    0.4091        32
+    Tristeza     0.3750    0.6562    0.4773        32
+       Enojo     0.4762    0.3125    0.3774        32
+
+    accuracy                         0.4141       128
+   macro avg     0.4836    0.4141    0.4075       128
+weighted avg     0.4836    0.4141    0.4075       128
+
+Figura de la matriz de confusión guardada en: models_prueba/KNN_ALL_20261208/KNN_ALL_20261208_matriz_confusion.png
+
+Modelo y salida guardados en: models_prueba/KNN_ALL_20261208
