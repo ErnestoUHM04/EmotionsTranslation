@@ -1,0 +1,40 @@
+Entrenamiento: 420 audios, actrices [4, 8, 10, 12, 14, 16, 24]
+Validación: 120 audios, actrices [6, 18]
+Prueba: 180 audios, actrices [2, 20, 22]
+Vector KNN: caracteristicas_ravdess8.csv
+Configuración KNN validada por actriz: {'k_caracteristicas': 50, 'shrinkage_lda': 'auto', 'n_neighbors': 27, 'weights': 'uniform', 'metric': 'euclidean'}
+
+Exactitud en entrenamiento: 0.7214
+Exactitud en validación: 0.3167
+Exactitud en prueba: 0.5222
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Calma  Felicidad  Tristeza  Enojo  Miedo  Asco  Sorpresa
+Neutral          2      5          4         1      0      0     0         0
+Calma            0     18          0         6      0      0     0         0
+Felicidad        0      4         11         3      0      2     0         4
+Tristeza         0     10          0         9      0      3     1         1
+Enojo            1      1          2         1     11      1     4         3
+Miedo            0      1          5         3      3     11     1         0
+Asco             0      0          0         4      3      4     9         4
+Sorpresa         0      0          1         0      0      0     0        23
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.6667    0.1667    0.2667        12
+       Calma     0.4615    0.7500    0.5714        24
+   Felicidad     0.4783    0.4583    0.4681        24
+    Tristeza     0.3333    0.3750    0.3529        24
+       Enojo     0.6471    0.4583    0.5366        24
+       Miedo     0.5238    0.4583    0.4889        24
+        Asco     0.6000    0.3750    0.4615        24
+    Sorpresa     0.6571    0.9583    0.7797        24
+
+    accuracy                         0.5222       180
+   macro avg     0.5460    0.5000    0.4907       180
+weighted avg     0.5379    0.5222    0.5057       180
+
+Figura de la matriz de confusión guardada en: models_ravdess8\KNN_ALL_20261208\KNN_ALL_20261208_matriz_confusion.png
+
+Modelo y salida guardados en: models_ravdess8\KNN_ALL_20261208

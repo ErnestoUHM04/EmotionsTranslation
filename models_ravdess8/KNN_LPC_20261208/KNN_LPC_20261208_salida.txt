@@ -1,0 +1,40 @@
+Entrenamiento: 420 audios, actrices [4, 8, 10, 12, 14, 16, 24]
+Validación: 120 audios, actrices [6, 18]
+Prueba: 180 audios, actrices [2, 20, 22]
+Vector KNN: caracteristicas_ravdess8_lpc.csv
+Configuración KNN validada por actriz: {'k_caracteristicas': 'all', 'shrinkage_lda': 0.4, 'n_neighbors': 19, 'weights': 'uniform', 'metric': 'euclidean'}
+
+Exactitud en entrenamiento: 0.6381
+Exactitud en validación: 0.3417
+Exactitud en prueba: 0.4500
+
+MATRIZ DE CONFUSIÓN (filas: emoción real; columnas: predicción)
+           Neutral  Calma  Felicidad  Tristeza  Enojo  Miedo  Asco  Sorpresa
+Neutral          3      4          4         1      0      0     0         0
+Calma            0     18          1         2      0      0     3         0
+Felicidad        0      4          6         4      3      4     0         3
+Tristeza         1     12          0         5      0      0     5         1
+Enojo            0      2          2         2     11      2     4         1
+Miedo            0      5          0         5      3     10     1         0
+Asco             1      0          1         4      2      0    11         5
+Sorpresa         0      0          0         0      2      1     4        17
+
+REPORTE DE CLASIFICACIÓN EN PRUEBA
+              precision    recall  f1-score   support
+
+     Neutral     0.6000    0.2500    0.3529        12
+       Calma     0.4000    0.7500    0.5217        24
+   Felicidad     0.4286    0.2500    0.3158        24
+    Tristeza     0.2174    0.2083    0.2128        24
+       Enojo     0.5238    0.4583    0.4889        24
+       Miedo     0.5882    0.4167    0.4878        24
+        Asco     0.3929    0.4583    0.4231        24
+    Sorpresa     0.6296    0.7083    0.6667        24
+
+    accuracy                         0.4500       180
+   macro avg     0.4726    0.4375    0.4337       180
+weighted avg     0.4641    0.4500    0.4391       180
+
+Figura de la matriz de confusión guardada en: models_ravdess8\KNN_LPC_20261208\KNN_LPC_20261208_matriz_confusion.png
+
+Modelo y salida guardados en: models_ravdess8\KNN_LPC_20261208
