@@ -40,3 +40,7 @@ convertir_audios.sh
 *.aiff
 *.alac
 *.opus
+
+# Ignore the cross validation by now
+validacion_cruzada/
+validacion_cruzada.py
